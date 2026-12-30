@@ -44,6 +44,7 @@
   <input id="login-password" type="password" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl p-3.5 mb-4 text-sm" placeholder="Senha">
   <button onclick="doLogin()" class="w-full bg-blue-500 hover:bg-blue-600 py-3 rounded-xl font-semibold mb-3">Entrar</button>
   <button onclick="doSignup()" class="w-full bg-zinc-800 hover:bg-zinc-700 py-3 rounded-xl font-semibold">Criar conta</button>
+  <button onclick="forgotPassword()" class="text-blue-500 text-sm font-semibold mt-4">Esqueci minha senha</button>
   <p id="login-msg" class="text-sm text-zinc-400 mt-4 min-h-[20px]"></p>
  </div>
 </div>
@@ -56,7 +57,7 @@
             </div>
             <div class="flex items-center gap-4">
                 <i onclick="showCreateModal()" class="fa-regular fa-square-plus text-2xl cursor-pointer"></i>
-                <i onclick="openMessages()" class="fa-regular fa-paper-plane text-2xl cursor-pointer"></i><i class="fa-regular fa-heart text-2xl cursor-pointer"></i>
+                <i onclick="openMessages()" class="fa-regular fa-paper-plane text-2xl cursor-pointer"></i><i onclick="openActivity()" class="fa-regular fa-heart text-2xl cursor-pointer"></i>
                 <div onclick="switchTab(3)" class="w-7 h-7 bg-gradient-to-tr from-purple-500 to-pink-500 rounded-full p-0.5 cursor-pointer">
                     <img id="header-profile-pic" src="https://picsum.photos/id/64/128/128" alt="profile" class="w-full h-full rounded-full object-cover">
                 </div>
@@ -88,11 +89,7 @@
 
         <!-- REELS TAB -->
         <div id="reels-tab" class="tab-content hidden">
-            <div class="bg-black h-screen flex items-center justify-center relative">
-                <video id="reel-video" class="reel-video w-full h-full object-cover" loop autoplay muted>
-                    <source src="https://assets.mixkit.co/videos/preview/754/754-small.mp4" type="video/mp4">
-                </video>
-            </div>
+            <div id="reels-list" class="pt-14"></div>
         </div>
 
         
@@ -127,6 +124,7 @@
 
                 <p id="bio-display" class="text-sm mt-4"></p>
                 <button onclick="editProfileModal()" class="mt-4 w-full bg-zinc-800 hover:bg-zinc-700 py-2 rounded-lg font-semibold">Editar perfil</button>
+                <button onclick="openSaved()" class="mt-3 w-full bg-zinc-800 hover:bg-zinc-700 py-2 rounded-lg font-semibold">Salvos</button>
                 <button onclick="showSettings()" class="mt-3 w-full bg-zinc-800 hover:bg-zinc-700 py-2 rounded-lg font-semibold">Configurações</button>
                 <button onclick="doLogout()" class="mt-3 w-full bg-zinc-900 hover:bg-zinc-800 py-2 rounded-lg font-semibold text-zinc-300">Sair</button>
             </div>
@@ -152,6 +150,8 @@
    </div>
   </div>
   <p id="user-bio" class="text-sm mt-4"></p>
+  <button id="user-block-btn" class="mt-4 w-full py-2 rounded-lg font-semibold bg-zinc-900 text-red-400">Bloquear</button>
+  <button id="user-report-btn" class="mt-3 w-full py-2 rounded-lg font-semibold bg-zinc-900 text-zinc-300">Denunciar perfil</button>
   <button id="user-msg-btn" class="mt-4 w-full py-2 rounded-lg font-semibold bg-zinc-800">Enviar mensagem</button>
   <button id="user-follow-btn" class="mt-4 w-full py-2 rounded-lg font-semibold bg-blue-500">Seguir</button>
   <div class="mt-8"><h3 class="font-semibold mb-4">Publicações</h3><div id="user-posts" class="grid grid-cols-3 gap-1"></div></div>
@@ -179,6 +179,33 @@
   </div>
  </div>
 </div>
+
+<div id="activity-tab" class="tab-content hidden">
+ <div class="max-w-[470px] mx-auto px-4 pt-20">
+  <h2 class="text-xl font-semibold mb-4">Atividade</h2>
+  <div id="activity-list"></div>
+ </div>
+</div>
+<div id="saved-tab" class="tab-content hidden">
+ <div class="max-w-[470px] mx-auto px-4 pt-20">
+  <button onclick="switchTab(3)" class="text-blue-500 font-semibold mb-3">‹ Voltar</button>
+  <h2 class="text-xl font-semibold mb-4">Salvos</h2>
+  <div id="saved-posts" class="grid grid-cols-3 gap-1"></div>
+ </div>
+</div>
+<div id="story-modal" class="hidden fixed inset-0 bg-black z-[250] flex flex-col">
+ <div class="flex items-center gap-3 px-4 pt-14 pb-3">
+  <img id="story-pic" class="w-10 h-10 rounded-full object-cover">
+  <span id="story-name" class="font-semibold flex-1"></span>
+  <button onclick="closeStory()" class="text-3xl leading-none">×</button>
+ </div>
+ <div id="story-media" class="flex-1 flex items-center justify-center overflow-hidden"></div>
+ <div class="flex gap-3 px-4 pb-20">
+  <button onclick="prevStory()" class="flex-1 bg-zinc-800 py-3 rounded-xl font-semibold">Anterior</button>
+  <button onclick="nextStory()" class="flex-1 bg-zinc-800 py-3 rounded-xl font-semibold">Próximo</button>
+ </div>
+</div>
+<input type="file" id="story-upload" accept="image/*,video/*" class="hidden" onchange="postStory(event)">
 <!-- CREATE MODAL -->
     <div id="create-modal" class="hidden fixed inset-0 bg-black/90 z-[100] flex items-end lg:items-center justify-center">
         <div class="bg-zinc-900 w-full max-w-[470px] rounded-t-3xl overflow-hidden">
@@ -259,7 +286,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
 const db = window.supabase.createClient('https://nwshltvdmtdeshfoefdm.supabase.co','sb_publishable_sbOV-0rXfXGv-6qyT-0osA_gPe_9p_W');
-let me=null, myProfile=null, profilesById={}, posts=[], likes=[], comments=[], follows=[];
+let me=null, myProfile=null, profilesById={}, posts=[], likes=[], comments=[], follows=[], stories=[], saves=[], blocks=[];
 let currentFile=null, currentType=null, pendingAvatarFile=null;
 const $=id=>document.getElementById(id);
 function esc(s){const d=document.createElement('div');d.textContent=s||'';return d.innerHTML}
@@ -276,17 +303,22 @@ async function refresh(){
   if(me){await ensureProfile();await loadAll();}
 }
 async function loadAll(){
-  const [pr,po,li,co,fo]=await Promise.all([
+  const [pr,po,li,co,fo,st,sa,bl]=await Promise.all([
     db.from('profiles').select('*').order('name'),
     db.from('posts').select('*').order('created_at',{ascending:false}).limit(60),
     db.from('likes').select('*'),
     db.from('comments').select('*').order('created_at'),
-    db.from('follows').select('*')
+    db.from('follows').select('*'),
+    db.from('stories').select('*').gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}),
+    db.from('saves').select('*').eq('user_id',me.id),
+    db.from('blocks').select('*').eq('blocker_id',me.id)
   ]);
   profilesById={};(pr.data||[]).forEach(p=>profilesById[p.id]=p);
   if(profilesById[me.id])myProfile=profilesById[me.id];
-  posts=po.data||[];likes=li.data||[];comments=co.data||[];follows=fo.data||[];
-  updateProfileUI();renderStories();renderFeed();renderProfilePosts();renderSearch('');
+  stories=st.data||[];saves=sa.data||[];blocks=bl.data||[];
+  const blockedIds=new Set(blocks.map(b=>b.blocked_id));
+  posts=(po.data||[]).filter(p=>!blockedIds.has(p.user_id));likes=li.data||[];comments=co.data||[];follows=fo.data||[];
+  updateProfileUI();renderStories();renderFeed();renderReels();renderProfilePosts();renderSearch('');
 }
 function avatarOf(p){return (p&&p.avatar_url)||'https://picsum.photos/id/64/300/300'}
 function updateProfileUI(){
@@ -301,15 +333,58 @@ function updateProfileUI(){
 }
 function renderStories(){
   const row=$('stories-row');row.innerHTML='';
-  const all=[myProfile,...Object.values(profilesById).filter(p=>p.id!==me.id)];
-  all.forEach((p,i)=>{
+  const own=document.createElement('div');
+  own.className='flex flex-col items-center cursor-pointer shrink-0';
+  own.innerHTML='<div class="relative"><img class="w-16 h-16 rounded-full object-cover"><span class="absolute bottom-0 right-0 bg-blue-500 text-white w-5 h-5 rounded-full text-sm leading-5 text-center">+</span></div><span class="text-xs mt-1 text-zinc-400">Seu story</span>';
+  own.querySelector('img').src=avatarOf(myProfile);
+  own.onclick=()=>$('story-upload').click();
+  row.appendChild(own);
+  const byUser={};
+  stories.forEach(st=>{(byUser[st.user_id]=byUser[st.user_id]||[]).push(st)});
+  Object.keys(byUser).forEach(uid=>{
+    const prof=profilesById[uid];if(!prof)return;
     const d=document.createElement('div');
     d.className='flex flex-col items-center cursor-pointer shrink-0';
     d.innerHTML='<div class="story-circle rounded-full"><div class="w-16 h-16 bg-zinc-800 rounded-full p-0.5"><img class="w-full h-full rounded-full object-cover"></div></div><span class="text-xs mt-1 text-zinc-400 max-w-[72px] truncate"></span>';
-    d.querySelector('img').src=avatarOf(p);
-    d.querySelector('span').textContent=i===0?'Seu story':p.name;
+    d.querySelector('img').src=avatarOf(prof);
+    d.querySelector('span').textContent=uid===me.id?'Você':prof.name;
+    d.onclick=()=>openStory(uid);
     row.appendChild(d);
   });
+}
+let storyList=[],storyIndex=0,storyUser=null;
+function openStory(uid){
+  storyUser=uid;
+  storyList=stories.filter(st=>st.user_id===uid).slice().reverse();
+  storyIndex=0;showStory();
+  $('story-modal').classList.remove('hidden');
+}
+function showStory(){
+  const st=storyList[storyIndex];if(!st){closeStory();return}
+  const prof=profilesById[storyUser];
+  $('story-pic').src=avatarOf(prof);
+  $('story-name').textContent=(prof?prof.name:'')+' · '+(storyIndex+1)+'/'+storyList.length;
+  const box=$('story-media');box.innerHTML='';
+  if(/\.mp4($|\?)/i.test(st.media_url)){
+    const v=document.createElement('video');v.src=st.media_url;v.controls=true;v.autoplay=true;v.playsInline=true;v.className='max-h-full w-full object-contain';box.appendChild(v);
+  }else{
+    const img=document.createElement('img');img.src=st.media_url;img.className='max-h-full w-full object-contain';box.appendChild(img);
+  }
+}
+function nextStory(){storyIndex++;if(storyIndex>=storyList.length)closeStory();else showStory()}
+function prevStory(){if(storyIndex>0)storyIndex--;showStory()}
+function closeStory(){$('story-modal').classList.add('hidden');$('story-media').innerHTML=''}
+async function postStory(e){
+  const file=e.target.files[0];if(!file)return;
+  try{
+    const isVid=file.type.startsWith('video/');
+    const media_url=isVid?await uploadVideo(file):await uploadPhoto(file);
+    const expires=new Date(Date.now()+24*60*60*1000).toISOString();
+    const {error}=await db.from('stories').insert({user_id:me.id,media_url,expires_at:expires});
+    if(error)throw error;
+    await loadAll();alert('Story publicado. Ele some em 24 horas.');
+  }catch(err){alert('Não consegui publicar o story: '+(err.message||err))}
+  e.target.value='';
 }
 async function doSignup(){
   const name=$('login-name').value.trim(),email=$('login-email').value.trim(),password=$('login-password').value;
@@ -406,7 +481,7 @@ function renderFeed(){
      '<div class="flex items-center justify-between px-4 py-3"><div class="flex items-center gap-3"><img class="w-8 h-8 rounded-full object-cover"><span class="font-semibold"></span></div>'+
      (post.user_id!==me.id?'<button class="follow-btn bg-zinc-800 px-4 py-1.5 rounded-lg text-sm font-semibold">'+(following?'Seguindo':'Seguir')+'</button>':'<i class="fa-solid fa-ellipsis"></i>')+'</div>'+
      (post.media_url?(isVideo(post)?'<video class="w-full" controls loop playsinline></video>':'<img class="w-full">'):'<div class="px-4 py-10 text-xl"></div>')+
-     '<div class="px-4 py-3 flex gap-5 text-2xl"><i class="like-btn cursor-pointer '+(liked?'fa-solid text-red-500':'fa-regular')+' fa-heart"></i><i class="comment-btn fa-regular fa-comment cursor-pointer"></i></div>'+
+     '<div class="px-4 py-3 flex gap-5 text-2xl"><i class="like-btn cursor-pointer '+(liked?'fa-solid text-red-500':'fa-regular')+' fa-heart"></i><i class="comment-btn fa-regular fa-comment cursor-pointer"></i><i class="share-btn fa-regular fa-paper-plane cursor-pointer"></i><span class="flex-1"></span><i class="save-btn cursor-pointer '+(saves.some(x=>x.post_id===post.id)?'fa-solid':'fa-regular')+' fa-bookmark"></i></div>'+
      '<div class="px-4 text-sm font-semibold">'+postLikes.length.toLocaleString('pt-BR')+' curtidas</div>'+
      '<div class="px-4 text-sm"><span class="font-semibold cap-name"></span> <span class="cap-text"></span></div>'+
      '<div class="px-4 text-xs text-zinc-500 mt-1">'+new Date(post.created_at).toLocaleString('pt-BR')+'</div>'+
@@ -446,10 +521,17 @@ function renderFeed(){
     };
     cbox.append(input,send);
     d.querySelector('.comment-btn').onclick=()=>cbox.classList.toggle('hidden');
+    d.querySelector('.share-btn').onclick=async()=>{
+      const link=location.origin+location.pathname;
+      try{if(navigator.share)await navigator.share({title:'Hyu Social',text:'Olha esse post na Hyu Social',url:link});else{await navigator.clipboard.writeText(link);alert('Link copiado.')}}catch(e){}
+    };
+    d.querySelector('.save-btn').onclick=async()=>{
+      if(saves.some(x=>x.post_id===post.id))await db.from('saves').delete().eq('user_id',me.id).eq('post_id',post.id);
+      else await db.from('saves').insert({user_id:me.id,post_id:post.id});
+      await loadAll();
+    };
     c.appendChild(d);
   });
-  const firstVideo=posts.find(isVideo);
-  if(firstVideo){const rv=$('reel-video');rv.innerHTML='';const s=document.createElement('source');s.src=firstVideo.media_url;s.type='video/mp4';rv.appendChild(s);rv.load()}
 }
 async function toggleFollow(userId){
   const following=follows.some(f=>f.follower_id===me.id&&f.following_id===userId);
@@ -502,6 +584,20 @@ function openProfile(userId){
   btn.className='mt-4 w-full py-2 rounded-lg font-semibold '+(following?'bg-zinc-800':'bg-blue-500');
   btn.onclick=async()=>{await toggleFollow(userId);openProfile(userId)};
   $('user-msg-btn').onclick=()=>openChat(userId);
+  const isBlocked=blocks.some(b=>b.blocked_id===userId);
+  $('user-block-btn').textContent=isBlocked?'Desbloquear':'Bloquear';
+  $('user-block-btn').onclick=async()=>{
+    if(isBlocked)await db.from('blocks').delete().eq('blocker_id',me.id).eq('blocked_id',userId);
+    else{if(!confirm('Bloquear esta pessoa? Você não verá mais as publicações dela.'))return;
+      await db.from('blocks').insert({blocker_id:me.id,blocked_id:userId});}
+    await loadAll();switchTab(0);
+  };
+  $('user-report-btn').onclick=async()=>{
+    const reason=prompt('Por que você está denunciando este perfil?');
+    if(!reason)return;
+    const {error}=await db.from('reports').insert({reporter_id:me.id,reported_id:userId,reason});
+    alert(error?'Não consegui denunciar agora.':'Denúncia enviada. Obrigado por avisar.');
+  };
   const grid=$('user-posts');grid.innerHTML='';
   mine.forEach(post=>{
     const div=document.createElement('div');div.className='aspect-square bg-zinc-800 overflow-hidden';
@@ -573,6 +669,72 @@ async function sendMessage(){
   const {error}=await db.from('messages').insert({sender_id:me.id,receiver_id:chatWith,content});
   if(error){alert('Não consegui enviar: '+error.message);return}
   loadChat();
+}
+
+function renderReels(){
+  const box=$('reels-list');if(!box)return;box.innerHTML='';
+  const vids=posts.filter(isVideo);
+  if(!vids.length){box.innerHTML='<div class="px-4 py-16 text-center text-zinc-400">Nenhum vídeo ainda.</div>';return}
+  vids.forEach(post=>{
+    const prof=profilesById[post.user_id];
+    const name=(prof&&prof.name)||post.author_name||'Alguém';
+    const d=document.createElement('div');d.className='relative border-b border-zinc-800';
+    d.innerHTML='<video class="w-full max-h-[82vh] object-cover" controls loop playsinline></video><div class="absolute bottom-4 left-4 right-4"><div class="font-semibold"></div><div class="text-sm"></div></div>';
+    d.querySelector('video').src=post.media_url;
+    d.querySelector('.font-semibold').textContent=name;
+    d.querySelector('.text-sm').textContent=post.content||'';
+    box.appendChild(d);
+  });
+}
+async function openActivity(){
+  clearInterval(chatTimer);
+  document.querySelectorAll('.tab-content').forEach(el=>el.classList.add('hidden'));
+  $('stories').style.display='none';
+  $('activity-tab').classList.remove('hidden');
+  const myIds=new Set(posts.filter(p=>p.user_id===me.id).map(p=>p.id));
+  const items=[];
+  likes.filter(l=>myIds.has(l.post_id)&&l.user_id!==me.id).forEach(l=>items.push({t:l.created_at,uid:l.user_id,text:'curtiu sua publicação'}));
+  comments.filter(c=>myIds.has(c.post_id)&&c.user_id!==me.id).forEach(c=>items.push({t:c.created_at,uid:c.user_id,text:'comentou: '+c.content}));
+  follows.filter(f=>f.following_id===me.id).forEach(f=>items.push({t:f.created_at,uid:f.follower_id,text:'começou a seguir você'}));
+  items.sort((a,b)=>new Date(b.t)-new Date(a.t));
+  const box=$('activity-list');box.innerHTML='';
+  if(!items.length){box.innerHTML='<p class="text-zinc-400 text-sm">Nada por aqui ainda.</p>';return}
+  items.forEach(it=>{
+    const prof=profilesById[it.uid];
+    const row=document.createElement('div');
+    row.className='flex items-center gap-3 py-3 border-b border-zinc-900 cursor-pointer';
+    row.innerHTML='<img class="w-11 h-11 rounded-full object-cover"><div class="text-sm"><span class="font-semibold"></span> <span></span></div>';
+    row.querySelector('img').src=avatarOf(prof);
+    row.querySelector('.font-semibold').textContent=prof?prof.name:'Alguém';
+    row.querySelectorAll('span')[1].textContent=it.text;
+    row.onclick=()=>openProfile(it.uid);
+    box.appendChild(row);
+  });
+  window.scrollTo({top:0});
+}
+function openSaved(){
+  document.querySelectorAll('.tab-content').forEach(el=>el.classList.add('hidden'));
+  $('stories').style.display='none';
+  $('saved-tab').classList.remove('hidden');
+  const grid=$('saved-posts');grid.innerHTML='';
+  const savedPosts=posts.filter(p=>saves.some(x=>x.post_id===p.id));
+  if(!savedPosts.length){grid.innerHTML='<p class="text-zinc-400 text-sm col-span-3">Nenhum post salvo ainda.</p>';return}
+  savedPosts.forEach(post=>{
+    const div=document.createElement('div');div.className='aspect-square bg-zinc-800 overflow-hidden';
+    if(isVideo(post))div.innerHTML='<video class="w-full h-full object-cover" muted playsinline></video>';
+    else if(post.media_url)div.innerHTML='<img class="w-full h-full object-cover">';
+    else div.innerHTML='<div class="w-full h-full p-2 text-xs flex items-center"></div>';
+    const m=div.querySelector('video,img');if(m)m.src=post.media_url;
+    if(!post.media_url)div.firstChild.textContent=post.content;
+    grid.appendChild(div);
+  });
+  window.scrollTo({top:0});
+}
+async function forgotPassword(){
+  const email=$('login-email').value.trim();
+  if(!email){$('login-msg').textContent='Digite seu email primeiro, depois toque em Esqueci minha senha.';return}
+  const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+  $('login-msg').textContent=error?'Não consegui enviar agora. Confira o email.':'Enviamos um link para seu email trocar a senha.';
 }
 function switchTab(tab){
   clearInterval(chatTimer);
