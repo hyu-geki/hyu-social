@@ -56,7 +56,7 @@
             </div>
             <div class="flex items-center gap-4">
                 <i onclick="showCreateModal()" class="fa-regular fa-square-plus text-2xl cursor-pointer"></i>
-                <i class="fa-regular fa-heart text-2xl cursor-pointer"></i>
+                <i onclick="openMessages()" class="fa-regular fa-paper-plane text-2xl cursor-pointer"></i><i class="fa-regular fa-heart text-2xl cursor-pointer"></i>
                 <div onclick="switchTab(3)" class="w-7 h-7 bg-gradient-to-tr from-purple-500 to-pink-500 rounded-full p-0.5 cursor-pointer">
                     <img id="header-profile-pic" src="https://picsum.photos/id/64/128/128" alt="profile" class="w-full h-full rounded-full object-cover">
                 </div>
@@ -152,13 +152,34 @@
    </div>
   </div>
   <p id="user-bio" class="text-sm mt-4"></p>
+  <button id="user-msg-btn" class="mt-4 w-full py-2 rounded-lg font-semibold bg-zinc-800">Enviar mensagem</button>
   <button id="user-follow-btn" class="mt-4 w-full py-2 rounded-lg font-semibold bg-blue-500">Seguir</button>
   <div class="mt-8"><h3 class="font-semibold mb-4">Publicações</h3><div id="user-posts" class="grid grid-cols-3 gap-1"></div></div>
  </div>
 </div>
 </div>
 
-    <!-- CREATE MODAL -->
+    
+<div id="messages-tab" class="tab-content hidden">
+ <div class="max-w-[470px] mx-auto px-4 pt-20">
+  <h2 class="text-xl font-semibold mb-4">Mensagens</h2>
+  <div id="conversations"></div>
+ </div>
+</div>
+<div id="chat-tab" class="tab-content hidden">
+ <div class="max-w-[470px] mx-auto px-4 pt-20 pb-24">
+  <button onclick="openMessages()" class="text-blue-500 font-semibold mb-3">‹ Voltar</button>
+  <div class="flex items-center gap-3 mb-4"><img id="chat-pic" class="w-10 h-10 rounded-full object-cover"><span id="chat-name" class="font-semibold"></span></div>
+  <div id="chat-messages" class="flex flex-col gap-2"></div>
+ </div>
+ <div class="fixed bottom-16 left-0 right-0 max-w-[470px] mx-auto px-4 pb-2 bg-black">
+  <div class="flex gap-2">
+   <input id="chat-input" maxlength="500" class="flex-1 bg-zinc-900 border border-zinc-800 rounded-full px-4 py-3 text-sm" placeholder="Mensagem...">
+   <button onclick="sendMessage()" class="bg-blue-500 px-5 rounded-full font-semibold text-sm">Enviar</button>
+  </div>
+ </div>
+</div>
+<!-- CREATE MODAL -->
     <div id="create-modal" class="hidden fixed inset-0 bg-black/90 z-[100] flex items-end lg:items-center justify-center">
         <div class="bg-zinc-900 w-full max-w-[470px] rounded-t-3xl overflow-hidden">
             <div class="p-4 border-b border-zinc-700 flex justify-between">
@@ -480,6 +501,7 @@ function openProfile(userId){
   btn.textContent=following?'Seguindo':'Seguir';
   btn.className='mt-4 w-full py-2 rounded-lg font-semibold '+(following?'bg-zinc-800':'bg-blue-500');
   btn.onclick=async()=>{await toggleFollow(userId);openProfile(userId)};
+  $('user-msg-btn').onclick=()=>openChat(userId);
   const grid=$('user-posts');grid.innerHTML='';
   mine.forEach(post=>{
     const div=document.createElement('div');div.className='aspect-square bg-zinc-800 overflow-hidden';
@@ -495,7 +517,65 @@ function openProfile(userId){
   $('user-tab').classList.remove('hidden');
   window.scrollTo({top:0});
 }
+
+let chatWith=null,chatTimer=null;
+async function openMessages(){
+  clearInterval(chatTimer);
+  document.querySelectorAll('.tab-content').forEach(el=>el.classList.add('hidden'));
+  $('stories').style.display='none';
+  $('messages-tab').classList.remove('hidden');
+  const {data:msgs}=await db.from('messages').select('*').or('sender_id.eq.'+me.id+',receiver_id.eq.'+me.id).order('created_at',{ascending:false});
+  const box=$('conversations');box.innerHTML='';
+  const people=Object.values(profilesById).filter(p=>p.id!==me.id);
+  if(!people.length){box.innerHTML='<p class="text-zinc-400 text-sm">Ninguém para conversar ainda.</p>';return}
+  people.forEach(p=>{
+    const last=(msgs||[]).find(m=>m.sender_id===p.id||m.receiver_id===p.id);
+    const row=document.createElement('div');
+    row.className='flex items-center gap-3 py-3 border-b border-zinc-900 cursor-pointer';
+    row.innerHTML='<img class="w-12 h-12 rounded-full object-cover"><div class="flex-1"><div class="font-semibold"></div><div class="text-xs text-zinc-400 truncate"></div></div>';
+    row.querySelector('img').src=avatarOf(p);
+    row.querySelector('.font-semibold').textContent=p.name;
+    row.querySelector('.text-xs').textContent=last?last.content:'Toque para conversar';
+    row.onclick=()=>openChat(p.id);
+    box.appendChild(row);
+  });
+  window.scrollTo({top:0});
+}
+async function loadChat(){
+  const {data}=await db.from('messages').select('*')
+    .or('and(sender_id.eq.'+me.id+',receiver_id.eq.'+chatWith+'),and(sender_id.eq.'+chatWith+',receiver_id.eq.'+me.id+')')
+    .order('created_at');
+  const box=$('chat-messages');box.innerHTML='';
+  (data||[]).forEach(m=>{
+    const mine=m.sender_id===me.id;
+    const d=document.createElement('div');
+    d.className='max-w-[78%] px-4 py-2.5 rounded-3xl text-sm '+(mine?'self-end bg-blue-600':'self-start bg-zinc-800');
+    d.textContent=m.content;
+    box.appendChild(d);
+  });
+  window.scrollTo({top:document.body.scrollHeight});
+}
+function openChat(userId){
+  chatWith=userId;
+  const prof=profilesById[userId];
+  $('chat-pic').src=avatarOf(prof);
+  $('chat-name').textContent=prof.name;
+  document.querySelectorAll('.tab-content').forEach(el=>el.classList.add('hidden'));
+  $('stories').style.display='none';
+  $('chat-tab').classList.remove('hidden');
+  loadChat();
+  clearInterval(chatTimer);
+  chatTimer=setInterval(loadChat,4000);
+}
+async function sendMessage(){
+  const content=$('chat-input').value.trim();if(!content||!chatWith)return;
+  $('chat-input').value='';
+  const {error}=await db.from('messages').insert({sender_id:me.id,receiver_id:chatWith,content});
+  if(error){alert('Não consegui enviar: '+error.message);return}
+  loadChat();
+}
 function switchTab(tab){
+  clearInterval(chatTimer);
   document.querySelectorAll('.tab-content').forEach(el=>el.classList.add('hidden'));
   $('stories').style.display=tab===0?'block':'none';
   const map={0:'home-tab',1:'reels-tab',2:'search-tab',3:'profile-tab'};
@@ -519,6 +599,7 @@ async function deleteAccount(){
   location.reload();
 }
 document.addEventListener('input',e=>{if(e.target.id==='search-input')renderSearch(e.target.value.trim().toLowerCase())});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='chat-input')sendMessage()});
 db.auth.onAuthStateChange(()=>refresh());
 refresh();
 
