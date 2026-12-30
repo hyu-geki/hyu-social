@@ -115,7 +115,7 @@
                     <div class="flex-1">
                         <div class="flex items-center gap-3">
                             <span id="username-display" onclick="editProfileModal()" class="text-2xl font-light cursor-pointer">bahanananaj</span>
-                            <i class="fa-solid fa-check-circle text-blue-500"></i>
+                            <i id="own-verified" class="fa-solid fa-check-circle text-blue-500 hidden"></i>
                         </div>
                         <div class="flex justify-between mt-6 text-center">
                             <div><div class="font-bold" id="post-count">0</div><div class="text-xs text-zinc-400">publicações</div></div>
@@ -269,7 +269,7 @@ async function loadAll(){
 }
 function avatarOf(p){return (p&&p.avatar_url)||'https://picsum.photos/id/64/300/300'}
 function updateProfileUI(){
-  $('username-display').textContent=myProfile.name;
+  $('username-display').textContent=myProfile.name;$('own-verified').classList.toggle('hidden',!myProfile.verified);
   $('bio-display').textContent=myProfile.bio||'';
   $('header-profile-pic').src=avatarOf(myProfile);
   $('profile-pic').src=avatarOf(myProfile);
@@ -469,7 +469,7 @@ function openProfile(userId){
   const prof=profilesById[userId];if(!prof)return;
   if(userId===me.id){switchTab(3);return}
   $('user-pic').src=avatarOf(prof);
-  $('user-name').textContent=prof.name;
+  $('user-name').innerHTML=esc(prof.name)+(prof.verified?' <i class="fa-solid fa-check-circle text-blue-500 text-lg"></i>':'');
   $('user-bio').textContent=prof.bio||'';
   const mine=posts.filter(p=>p.user_id===userId);
   $('user-posts-count').textContent=mine.length;
