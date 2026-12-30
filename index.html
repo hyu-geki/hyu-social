@@ -47,6 +47,29 @@ nav .ico{display:block;font-size:20px;margin-bottom:2px}
 .hidden{display:none!important}
 footer{text-align:center;color:#777;font-size:13px;padding:20px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.stories{display:flex;gap:16px;overflow-x:auto;padding:6px 2px 16px;scrollbar-width:none}
+.stories::-webkit-scrollbar{display:none}
+.story{text-align:center;flex:0 0 auto;width:74px}
+.story .ring{width:68px;height:68px;border-radius:50%;padding:3px;background:linear-gradient(45deg,#f59e0b,#ec4899,#7c3aed);margin:0 auto 6px}
+.story .ring .avatar{width:100%;height:100%;border:3px solid #000}
+.story span{display:block;font-size:12px;color:#ddd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.feedPost{border-top:1px solid #1d1d1d;border-bottom:1px solid #1d1d1d;margin:0 -16px 18px;background:#000;animation:rise .5s ease both}
+.feedPost .phead{padding:10px 14px;margin:0}
+.feedPost .phead .avatar{width:38px;height:38px;flex-basis:38px}
+.feedPost .followBtn{margin-left:auto;padding:7px 14px;border-radius:9px}
+.media{width:100%;aspect-ratio:4/5;object-fit:cover;display:block;background:#111}
+video.media{aspect-ratio:4/5}
+.textMedia{padding:34px 22px;font-size:21px;line-height:1.55;background:linear-gradient(135deg,#170b33,#052e16);min-height:220px;display:flex;align-items:center}
+.iconActions{display:flex;align-items:center;gap:18px;padding:10px 14px 4px}
+.iconActions button{background:none;border:0;padding:0;font-size:24px;line-height:1}
+.iconActions button:hover{transform:scale(1.12);filter:none}
+.iconActions .count{font-size:14px;font-weight:700;margin-left:-12px}
+.iconActions .spacer{flex:1}
+.caption{padding:6px 14px 2px;line-height:1.55}
+.caption b{margin-right:6px}
+.feedPost .when{padding:2px 14px 12px}
+.feedPost .comments{margin:0 14px 14px}
 </style>
 </head>
 <body>
@@ -67,10 +90,12 @@ footer{text-align:center;color:#777;font-size:13px;padding:20px}
 
 <div id="app" class="hidden">
 <section id="view-feed">
+<div class="stories" id="stories"></div>
 <div class="card">
 <h1 id="hello">Oi!</h1>
 <p class="sub">O que você quer compartilhar hoje?</p>
-<textarea id="postText" maxlength="500" placeholder="Escreva seu post..."></textarea>
+<textarea id="postText" maxlength="500" placeholder="Legenda do post..."></textarea>
+<input id="postMedia" placeholder="Link da foto ou vídeo MP4 (opcional)">
 <button id="publish" style="width:100%">Postar</button>
 <p id="msg2"></p>
 </div>
@@ -140,10 +165,25 @@ async function refresh(){
  $('nav').style.display=me?'block':'none';
  if(me){await ensureProfile();$('hello').textContent='Oi, '+myProfile.name;await loadAll()}
 }
-async function loadAll(){await loadProfiles();await loadFeed();await loadPeople();await loadMyProfile()}
+async function loadAll(){await loadProfiles();renderStories();await loadFeed();await loadPeople();await loadMyProfile()}
 async function loadProfiles(){
  const {data}=await db.from('profiles').select('*').order('name');
  profilesById={};(data||[]).forEach(p=>profilesById[p.id]=p);
+}
+
+function renderStories(){
+ const box=$('stories');box.innerHTML='';
+ const mine=document.createElement('div');mine.className='story';
+ mine.innerHTML='<div class="ring"></div><span>Seu story</span>';
+ mine.querySelector('.ring').appendChild(avatarHtml(myProfile,myProfile.name));
+ box.appendChild(mine);
+ for(const p of Object.values(profilesById).filter(x=>x.id!==me.id)){
+  const d=document.createElement('div');d.className='story';
+  d.innerHTML='<div class="ring"></div><span></span>';
+  d.querySelector('.ring').appendChild(avatarHtml(p,p.name));
+  d.querySelector('span').textContent=p.name;
+  box.appendChild(d);
+ }
 }
 async function loadFeed(){
  const [{data:posts},{data:likes},{data:comments}]=await Promise.all([
@@ -162,33 +202,59 @@ function renderPosts(box,posts,likes,comments,empty){
  for(const p of posts){
   const prof=profilesById[p.user_id];
   const name=(prof&&prof.name)||p.author_name||'Alguém';
-  const myLikes=likes.filter(l=>l.post_id===p.id);
-  const liked=myLikes.some(l=>l.user_id===me.id);
+  const postLikes=likes.filter(l=>l.post_id===p.id);
+  const liked=postLikes.some(l=>l.user_id===me.id);
   const postComments=comments.filter(c=>c.post_id===p.id);
-  const d=document.createElement('article');d.className='post';
+  const d=document.createElement('article');d.className='feedPost';
   const head=document.createElement('div');head.className='phead';head.appendChild(avatarHtml(prof,name));
-  const hw=document.createElement('div');hw.innerHTML='<div class="who"></div><div class="when"></div>';
-  hw.querySelector('.who').textContent=name;
-  hw.querySelector('.when').textContent=new Date(p.created_at).toLocaleString('pt-BR');
-  head.appendChild(hw);d.appendChild(head);
-  const body=document.createElement('p');body.textContent=p.content;d.appendChild(body);
-  const actions=document.createElement('div');actions.className='actions';
-  const likeBtn=document.createElement('button');likeBtn.textContent=(liked?'Curtido':'Curtir')+' · '+myLikes.length;
-  if(liked)likeBtn.classList.add('liked');
+  const hw=document.createElement('div');hw.innerHTML='<div class="who"></div>';
+  hw.querySelector('.who').textContent=name;head.appendChild(hw);
+  if(p.user_id!==me.id){
+   const fb=document.createElement('button');fb.className='followBtn ghost';fb.textContent='Seguir';
+   fb.onclick=async()=>{await db.from('follows').insert({follower_id:me.id,following_id:p.user_id});fb.textContent='Seguindo';loadPeople();loadMyProfile()};
+   head.appendChild(fb);
+  }
+  d.appendChild(head);
+  if(p.media_url){
+   if(/\.mp4($|\?)/i.test(p.media_url)){
+    const v=document.createElement('video');v.className='media';v.src=p.media_url;v.controls=true;v.playsInline=true;d.appendChild(v);
+   }else{
+    const img=document.createElement('img');img.className='media';img.src=p.media_url;img.alt='Foto do post';img.loading='lazy';d.appendChild(img);
+   }
+  }else{
+   const tm=document.createElement('div');tm.className='textMedia';tm.textContent=p.content;d.appendChild(tm);
+  }
+  const actions=document.createElement('div');actions.className='iconActions';
+  const likeBtn=document.createElement('button');likeBtn.textContent=liked?'♥':'♡';likeBtn.title='Curtir';
+  likeBtn.style.color=liked?'#ec4899':'#fff';
   likeBtn.onclick=async()=>{
    if(liked)await db.from('likes').delete().eq('post_id',p.id).eq('user_id',me.id);
    else await db.from('likes').insert({post_id:p.id,user_id:me.id});
    loadFeed();
   };
-  const comBtn=document.createElement('button');comBtn.textContent='Comentários · '+postComments.length;
-  actions.append(likeBtn,comBtn);d.appendChild(actions);
+  const likeCount=document.createElement('span');likeCount.className='count';likeCount.textContent=postLikes.length;
+  const comBtn=document.createElement('button');comBtn.textContent='💬';comBtn.title='Comentários';
+  const comCount=document.createElement('span');comCount.className='count';comCount.textContent=postComments.length;
+  const shareBtn=document.createElement('button');shareBtn.textContent='➤';shareBtn.title='Compartilhar';
+  shareBtn.onclick=async()=>{try{await navigator.clipboard.writeText(location.href);say('Link copiado.')}catch(e){say(location.href)}};
+  const spacer=document.createElement('span');spacer.className='spacer';
+  const saveBtn=document.createElement('button');saveBtn.textContent='🔖';saveBtn.title='Salvar';
+  saveBtn.onclick=()=>say('Post salvo nos seus favoritos deste aparelho.');
+  actions.append(likeBtn,likeCount,comBtn,comCount,shareBtn,spacer,saveBtn);d.appendChild(actions);
+  if(p.media_url&&p.content){
+   const cap=document.createElement('div');cap.className='caption';
+   const b=document.createElement('b');b.textContent=name;
+   cap.append(b,document.createTextNode(p.content));d.appendChild(cap);
+  }
+  const when=document.createElement('div');when.className='when';
+  when.textContent=new Date(p.created_at).toLocaleString('pt-BR');d.appendChild(when);
   const cbox=document.createElement('div');cbox.className='comments hidden';
   for(const c of postComments){
    const cd=document.createElement('div');cd.className='comment';
    const b=document.createElement('b');b.textContent=c.author_name+' ';
    cd.append(b,document.createTextNode(c.content));cbox.appendChild(cd);
   }
-  const input=document.createElement('input');input.placeholder='Escreva um comentário...';input.maxLength=300;
+  const input=document.createElement('input');input.placeholder='Adicione um comentário...';input.maxLength=300;
   const send=document.createElement('button');send.textContent='Comentar';send.style.width='100%';
   send.onclick=async()=>{
    const content=input.value.trim();if(!content)return;
@@ -266,10 +332,11 @@ $('login').onclick=async()=>{
 };
 $('logout').onclick=async()=>{await db.auth.signOut();refresh()};
 $('publish').onclick=async()=>{
- const content=$('postText').value.trim();if(!content)return say('Escreva alguma coisa primeiro.');
- const {error}=await db.from('posts').insert({user_id:me.id,author_name:myProfile.name,content});
+ const content=$('postText').value.trim();if(!content&&!$('postMedia').value.trim())return say('Escreva uma legenda ou cole o link da foto/vídeo.');
+ const media_url=$('postMedia').value.trim()||null;
+ const {error}=await db.from('posts').insert({user_id:me.id,author_name:myProfile.name,content,media_url});
  if(error)return say('Não consegui postar agora. Tente de novo.');
- $('postText').value='';say('Postado.');loadFeed();
+ $('postText').value='';$('postMedia').value='';say('Postado.');loadFeed();
 };
 db.auth.onAuthStateChange(()=>refresh());
 refresh();
