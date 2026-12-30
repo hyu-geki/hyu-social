@@ -43,14 +43,13 @@ header,main,footer{position:relative;z-index:1}
 </style>
 </head>
 <body>
-<div class="hearts" aria-hidden="true"><span style="left:8%;font-size:18px;animation-duration:11s">💚</span><span style="left:24%;font-size:13px;animation-duration:15s;animation-delay:2s">💚</span><span style="left:68%;font-size:16px;animation-duration:13s;animation-delay:1s">💚</span><span style="left:86%;font-size:12px;animation-duration:17s;animation-delay:4s">💚</span></div>
 <header>
 <div class="logo"><div class="mark">H</div><b>HYU SOCIAL</b></div>
 <button id="logout" class="hidden">Sair</button>
 </header>
 <main>
 <section class="card" id="authCard">
-<h1>Bem-vindo 💚</h1>
+<h1>Bem-vindo</h1>
 <p class="sub">Crie sua conta ou entre para postar e seguir seus amigos.</p>
 <input id="name" placeholder="Seu nome (só para conta nova)" autocomplete="name">
 <input id="email" type="email" placeholder="Email" autocomplete="email">
@@ -85,14 +84,14 @@ async function refresh(){
  $('authCard').classList.toggle('hidden',!!me);
  $('composer').classList.toggle('hidden',!me);
  $('logout').classList.toggle('hidden',!me);
- if(me)$('hello').textContent='Oi, '+(me.user_metadata.name||me.email)+' 💚';
+ if(me)$('hello').textContent='Oi, '+(me.user_metadata.name||me.email)+'';
  loadFeed();
 }
 async function loadFeed(){
  const {data,error}=await db.from('posts').select('id,author_name,content,created_at').order('created_at',{ascending:false}).limit(50);
  const feed=$('feed');feed.innerHTML='';
- if(error){feed.innerHTML='<div class="post"><p>Feed chegando 💚</p></div>';return}
- if(!data.length){feed.innerHTML='<div class="post"><p>Nenhum post ainda. Seja o primeiro 💚</p></div>';return}
+ if(error){feed.innerHTML='<div class="post"><p>Feed chegando</p></div>';return}
+ if(!data.length){feed.innerHTML='<div class="post"><p>Nenhum post ainda. Seja o primeiro</p></div>';return}
  for(const p of data){
   const d=document.createElement('article');d.className='post';
   const when=new Date(p.created_at).toLocaleString('pt-BR');
@@ -107,13 +106,13 @@ $('signup').onclick=async()=>{
  const name=$('name').value.trim(),email=$('email').value.trim(),password=$('password').value;
  if(!name||!email||password.length<6)return say('Preencha nome, email e uma senha com pelo menos 6 letras/números.');
  const {error}=await db.auth.signUp({email,password,options:{data:{name}}});
- say(error?error.message:'Conta criada 💚 Se pedir, confirme no seu email e depois entre.');
+ say(error?error.message:'Conta criada Se pedir, confirme no seu email e depois entre.');
  refresh();
 };
 $('login').onclick=async()=>{
  const email=$('email').value.trim(),password=$('password').value;
  const {error}=await db.auth.signInWithPassword({email,password});
- say(error?'Não consegui entrar. Confira email e senha.':'Entrou 💚');
+ say(error?'Não consegui entrar. Confira email e senha.':'Entrou');
  refresh();
 };
 $('logout').onclick=async()=>{await db.auth.signOut();refresh()};
@@ -122,7 +121,7 @@ $('publish').onclick=async()=>{
  if(!content)return say('Escreva alguma coisa primeiro.');
  const {error}=await db.from('posts').insert({user_id:me.id,author_name:me.user_metadata.name||me.email,content});
  if(error)return say('Não consegui postar agora. Tente de novo.');
- $('postText').value='';say('Postado 💚');loadFeed();
+ $('postText').value='';say('Postado');loadFeed();
 };
 db.auth.onAuthStateChange(refresh);
 refresh();
