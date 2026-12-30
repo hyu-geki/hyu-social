@@ -75,7 +75,7 @@ video.media{aspect-ratio:4/5}
 <body>
 <header>
 <div class="logo"><div class="mark">H</div><b>HYU SOCIAL</b></div>
-<button id="logout" class="ghost hidden">Sair</button>
+<div style="display:flex;gap:8px"><button id="topCreate" class="ghost hidden" title="Criar">＋</button><button id="topActivity" class="ghost hidden" title="Atividade">♡</button><button id="logout" class="ghost hidden">Sair</button></div>
 </header>
 <main>
 <section class="card" id="authCard">
@@ -106,6 +106,10 @@ video.media{aspect-ratio:4/5}
 <div class="card"><h1>Pessoas</h1><p class="sub">Encontre gente para seguir.</p><div id="people"></div></div>
 </section>
 
+<section id="view-reels" class="hidden"><h1 style="margin:2px 2px 14px">Vídeos</h1><div id="reels"></div></section>
+<section id="view-create" class="hidden"><div class="card"><h1>Novo post</h1><p class="sub">Foto ou vídeo pelo link, com legenda.</p><input id="createMedia" placeholder="Link da foto ou vídeo MP4"><textarea id="createText" maxlength="500" placeholder="Escreva uma legenda..."></textarea><button id="createPublish" style="width:100%">Compartilhar</button><p id="msg4"></p></div></section>
+<section id="view-search" class="hidden"><div class="card"><h1>Buscar</h1><input id="searchInput" placeholder="Buscar pessoas e posts"><div id="searchResults"></div></div></section>
+<section id="view-activity" class="hidden"><div class="card"><h1>Atividade</h1><p class="sub">Curtidas, comentários e novos seguidores nos seus posts.</p><div id="activity"></div></div></section>
 <section id="view-profile" class="hidden">
 <div class="card">
 <div class="profileTop">
@@ -134,8 +138,10 @@ video.media{aspect-ratio:4/5}
 <footer>© 2026 Hyu Social — Todos os direitos reservados</footer>
 </main>
 <nav id="nav"><div class="wrap">
-<button data-view="feed" class="on"><span class="ico">⌂</span>Feed</button>
-<button data-view="people"><span class="ico">◎</span>Pessoas</button>
+<button data-view="feed" class="on"><span class="ico">⌂</span>Início</button>
+<button data-view="reels"><span class="ico">▷</span>Vídeos</button>
+<button data-view="create"><span class="ico">＋</span>Criar</button>
+<button data-view="search"><span class="ico">⌕</span>Buscar</button>
 <button data-view="profile"><span class="ico">◉</span>Perfil</button>
 </div></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -161,11 +167,11 @@ async function refresh(){
  me=data.session?data.session.user:null;
  $('authCard').classList.toggle('hidden',!!me);
  $('app').classList.toggle('hidden',!me);
- $('logout').classList.toggle('hidden',!me);
+ $('logout').classList.toggle('hidden',!me);$('topCreate').classList.toggle('hidden',!me);$('topActivity').classList.toggle('hidden',!me);
  $('nav').style.display=me?'block':'none';
  if(me){await ensureProfile();$('hello').textContent='Oi, '+myProfile.name;await loadAll()}
 }
-async function loadAll(){await loadProfiles();renderStories();await loadFeed();await loadPeople();await loadMyProfile()}
+async function loadAll(){await loadProfiles();renderStories();await loadFeed();await loadPeople();await loadMyProfile();await loadActivity()}
 async function loadProfiles(){
  const {data}=await db.from('profiles').select('*').order('name');
  profilesById={};(data||[]).forEach(p=>profilesById[p.id]=p);
@@ -194,6 +200,7 @@ async function loadFeed(){
  renderPosts($('feed'),posts||[],likes||[],comments||[],'Nenhum post ainda. Seja o primeiro.');
  const mine=(posts||[]).filter(p=>p.user_id===me.id);
  renderPosts($('myPosts'),mine,likes||[],comments||[],'Você ainda não postou nada.');
+ renderPosts($('reels'),(posts||[]).filter(p=>p.media_url&&/\.mp4($|\?)/i.test(p.media_url)),likes||[],comments||[],'Nenhum vídeo ainda. Poste um MP4 para aparecer aqui.');
  $('stPosts').textContent=mine.length;
 }
 function renderPosts(box,posts,likes,comments,empty){
@@ -284,7 +291,7 @@ async function loadPeople(){
   btn.onclick=async()=>{
    if(isFollowing)await db.from('follows').delete().eq('follower_id',me.id).eq('following_id',p.id);
    else await db.from('follows').insert({follower_id:me.id,following_id:p.id});
-   await loadPeople();await loadMyProfile();
+   await loadPeople();await loadMyProfile();await loadActivity();
   };
   row.append(grow,btn);box.appendChild(row);
  }
@@ -306,7 +313,7 @@ async function loadMyProfile(){
 document.querySelectorAll('nav button').forEach(btn=>{
  btn.onclick=()=>{
   document.querySelectorAll('nav button').forEach(b=>b.classList.remove('on'));btn.classList.add('on');
-  ['feed','people','profile'].forEach(v=>$('view-'+v).classList.toggle('hidden',v!==btn.dataset.view));
+  ['feed','reels','create','search','activity','people','profile'].forEach(v=>$('view-'+v).classList.toggle('hidden',v!==btn.dataset.view));
   window.scrollTo({top:0,behavior:'smooth'});
  };
 });
@@ -337,6 +344,53 @@ $('publish').onclick=async()=>{
  const {error}=await db.from('posts').insert({user_id:me.id,author_name:myProfile.name,content,media_url});
  if(error)return say('Não consegui postar agora. Tente de novo.');
  $('postText').value='';$('postMedia').value='';say('Postado.');loadFeed();
+};
+
+async function loadActivity(){
+ const [{data:myPosts},{data:likes},{data:comments},{data:follows}]=await Promise.all([
+  db.from('posts').select('id,content').eq('user_id',me.id),
+  db.from('likes').select('*').order('created_at',{ascending:false}),
+  db.from('comments').select('*').order('created_at',{ascending:false}),
+  db.from('follows').select('*').eq('following_id',me.id).order('created_at',{ascending:false})
+ ]);
+ const ids=new Set((myPosts||[]).map(p=>p.id));
+ const items=[];
+ (likes||[]).filter(l=>ids.has(l.post_id)&&l.user_id!==me.id).forEach(l=>items.push({t:l.created_at,text:((profilesById[l.user_id]||{}).name||'Alguém')+' curtiu seu post'}));
+ (comments||[]).filter(c=>ids.has(c.post_id)&&c.user_id!==me.id).forEach(c=>items.push({t:c.created_at,text:c.author_name+' comentou: '+c.content}));
+ (follows||[]).forEach(f=>items.push({t:f.created_at,text:((profilesById[f.follower_id]||{}).name||'Alguém')+' começou a seguir você'}));
+ items.sort((a,b)=>new Date(b.t)-new Date(a.t));
+ const box=$('activity');box.innerHTML='';
+ if(!items.length){box.innerHTML='<p class="sub">Nada por aqui ainda.</p>';return}
+ for(const it of items){const d=document.createElement('div');d.className='person';d.textContent=it.text;box.appendChild(d)}
+}
+function showView(v){
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.view===v));
+ ['feed','reels','create','search','activity','people','profile'].forEach(x=>$('view-'+x).classList.toggle('hidden',x!==v));
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+$('topCreate').onclick=()=>showView('create');
+$('topActivity').onclick=()=>showView('activity');
+$('createPublish').onclick=async()=>{
+ const content=$('createText').value.trim(),media_url=$('createMedia').value.trim()||null;
+ if(!content&&!media_url){$('msg4').textContent='Cole o link da foto/vídeo ou escreva uma legenda.';return}
+ const {error}=await db.from('posts').insert({user_id:me.id,author_name:myProfile.name,content,media_url});
+ if(error){$('msg4').textContent='Não consegui compartilhar agora.';return}
+ $('createText').value='';$('createMedia').value='';await loadFeed();showView('feed');
+};
+$('searchInput').oninput=async e=>{
+ const q=e.target.value.trim().toLowerCase();const box=$('searchResults');box.innerHTML='';
+ if(!q)return;
+ const people=Object.values(profilesById).filter(p=>p.name.toLowerCase().includes(q));
+ for(const p of people){
+  const row=document.createElement('div');row.className='person';row.appendChild(avatarHtml(p,p.name));
+  const g=document.createElement('div');g.className='grow';const b=document.createElement('b');b.textContent=p.name;g.appendChild(b);
+  if(p.bio){const sm=document.createElement('small');sm.textContent=p.bio;g.appendChild(sm)}
+  row.appendChild(g);box.appendChild(row);
+ }
+ const {data:posts}=await db.from('posts').select('*').ilike('content','%'+q+'%').order('created_at',{ascending:false}).limit(20);
+ const div=document.createElement('div');box.appendChild(div);
+ if(posts&&posts.length){const [{data:likes},{data:comments}]=await Promise.all([db.from('likes').select('*'),db.from('comments').select('*')]);renderPosts(div,posts,likes||[],comments||(),'')}
+ if(!people.length&&!(posts&&posts.length))box.innerHTML='<p class="sub">Nada encontrado.</p>';
 };
 db.auth.onAuthStateChange(()=>refresh());
 refresh();
