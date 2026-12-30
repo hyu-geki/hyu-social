@@ -206,6 +206,15 @@
  </div>
 </div>
 <input type="file" id="story-upload" accept="image/*,video/*" class="hidden" onchange="postStory(event)">
+
+<div id="admin-tab" class="tab-content hidden">
+ <div class="max-w-[470px] mx-auto px-4 pt-20">
+  <button onclick="switchTab(3)" class="text-blue-500 font-semibold mb-3">‹ Voltar</button>
+  <h2 class="text-xl font-semibold mb-1">Painel do dono</h2>
+  <p class="text-sm text-zinc-400 mb-5">Denúncias da rede. Só você vê esta tela.</p>
+  <div id="admin-reports"></div>
+ </div>
+</div>
 <!-- CREATE MODAL -->
     <div id="create-modal" class="hidden fixed inset-0 bg-black/90 z-[100] flex items-end lg:items-center justify-center">
         <div class="bg-zinc-900 w-full max-w-[470px] rounded-t-3xl overflow-hidden">
@@ -262,6 +271,7 @@
  <div class="bg-zinc-900 w-full max-w-[400px] rounded-3xl p-6">
   <h2 class="text-xl font-semibold mb-2 text-center">Configurações</h2>
   <p class="text-sm text-zinc-400 mb-6 text-center">Sua conta, suas regras.</p>
+  <button id="admin-btn" onclick="openAdmin()" class="hidden w-full py-3 bg-blue-600 rounded-xl font-semibold mb-3">Painel do dono</button>
   <button onclick="hideSettings()" class="w-full py-3 bg-zinc-800 rounded-xl font-semibold mb-3">Voltar</button>
   <div class="border border-red-900 rounded-2xl p-4">
    <p class="font-semibold text-red-400 mb-1">Excluir conta</p>
@@ -736,6 +746,42 @@ async function forgotPassword(){
   const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
   $('login-msg').textContent=error?'Não consegui enviar agora. Confira o email.':'Enviamos um link para seu email trocar a senha.';
 }
+
+async function openAdmin(){
+  hideSettings();
+  document.querySelectorAll('.tab-content').forEach(el=>el.classList.add('hidden'));
+  $('stories').style.display='none';
+  $('admin-tab').classList.remove('hidden');
+  const {data,error}=await db.from('reports').select('*').order('created_at',{ascending:false});
+  const box=$('admin-reports');box.innerHTML='';
+  if(error){box.innerHTML='<p class="text-zinc-400 text-sm">Não consegui carregar as denúncias.</p>';return}
+  if(!data.length){box.innerHTML='<p class="text-zinc-400 text-sm">Nenhuma denúncia ainda. Rede tranquila.</p>';return}
+  data.forEach(r=>{
+    const reporter=profilesById[r.reporter_id],reported=profilesById[r.reported_id];
+    const d=document.createElement('div');
+    d.className='border border-zinc-800 rounded-2xl p-4 mb-3';
+    d.innerHTML='<div class="text-sm mb-1"><span class="font-semibold rep"></span> denunciou <span class="font-semibold who"></span></div><div class="text-sm text-zinc-300 mb-1 reason"></div><div class="text-xs text-zinc-500 mb-3 when"></div><div class="flex gap-2"><button class="view flex-1 bg-zinc-800 py-2 rounded-lg font-semibold text-sm">Ver perfil</button><button class="del flex-1 bg-zinc-800 py-2 rounded-lg font-semibold text-sm">Apagar posts</button><button class="ban flex-1 bg-red-600 py-2 rounded-lg font-semibold text-sm">Banir conta</button></div>';
+    d.querySelector('.rep').textContent=reporter?reporter.name:'Alguém';
+    d.querySelector('.who').textContent=reported?reported.name:'Alguém';
+    d.querySelector('.reason').textContent=r.reason||'Sem motivo escrito';
+    d.querySelector('.when').textContent=new Date(r.created_at).toLocaleString('pt-BR');
+    d.querySelector('.view').onclick=()=>openProfile(r.reported_id);
+    d.querySelector('.del').onclick=async()=>{
+      if(!confirm('Apagar todas as publicações desta pessoa?'))return;
+      const {error}=await db.rpc('admin_delete_posts',{target:r.reported_id});
+      alert(error?'Não consegui apagar: '+error.message:'Publicações apagadas.');
+      await loadAll();openAdmin();
+    };
+    d.querySelector('.ban').onclick=async()=>{
+      if(!confirm('Banir esta conta para sempre? Apaga perfil, posts e login da pessoa.'))return;
+      const {error}=await db.rpc('admin_ban_user',{target:r.reported_id});
+      alert(error?'Não consegui banir: '+error.message:'Conta banida.');
+      await loadAll();openAdmin();
+    };
+    box.appendChild(d);
+  });
+  window.scrollTo({top:0});
+}
 function switchTab(tab){
   clearInterval(chatTimer);
   document.querySelectorAll('.tab-content').forEach(el=>el.classList.add('hidden'));
@@ -748,7 +794,7 @@ function showCreateModal(){$('create-modal').classList.remove('hidden')}
 function hideCreateModal(){$('create-modal').classList.add('hidden')}
 function viewStory(i){switchTab(0)}
 
-function showSettings(){$('settings-modal').classList.remove('hidden')}
+function showSettings(){$('admin-btn').classList.toggle('hidden',!myProfile.verified);$('settings-modal').classList.remove('hidden')}
 function hideSettings(){$('settings-modal').classList.add('hidden')}
 async function deleteAccount(){
   if($('delete-confirm').value.trim()!=='EXCLUIR'){$('delete-msg').textContent='Digite EXCLUIR para confirmar.';return}
