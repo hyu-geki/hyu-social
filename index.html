@@ -24,9 +24,26 @@ textarea{min-height:90px;resize:vertical}
 .post p{margin:0;line-height:1.6;white-space:pre-wrap;word-break:break-word}
 .hidden{display:none}
 footer{text-align:center;color:#777;font-size:13px;padding:20px}
+
+body{background:radial-gradient(900px 500px at 20% -10%,#2a1454 0,transparent 60%),radial-gradient(800px 500px at 90% 0,#06351c 0,transparent 55%),#000}
+.mark{animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08) rotate(-3deg)}}
+.card{animation:rise .7s ease both;box-shadow:0 20px 60px rgba(124,58,237,.18)}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.post{animation:rise .5s ease both}
+button,.btn{transition:transform .15s ease,filter .15s ease}
+button:hover,.btn:hover{transform:translateY(-2px);filter:brightness(1.12)}
+button:active,.btn:active{transform:scale(.98)}
+input:focus,textarea:focus{outline:2px solid #7c3aed;border-color:transparent}
+.hearts{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.hearts span{position:absolute;bottom:-40px;color:#22c55e;opacity:.35;animation:float linear infinite}
+@keyframes float{to{transform:translateY(-110vh) rotate(40deg);opacity:0}}
+header,main,footer{position:relative;z-index:1}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<div class="hearts" aria-hidden="true"><span style="left:8%;font-size:18px;animation-duration:11s">💚</span><span style="left:24%;font-size:13px;animation-duration:15s;animation-delay:2s">💚</span><span style="left:68%;font-size:16px;animation-duration:13s;animation-delay:1s">💚</span><span style="left:86%;font-size:12px;animation-duration:17s;animation-delay:4s">💚</span></div>
 <header>
 <div class="logo"><div class="mark">H</div><b>HYU SOCIAL</b></div>
 <button id="logout" class="hidden">Sair</button>
