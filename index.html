@@ -524,7 +524,7 @@ async function openMessages(){
   document.querySelectorAll('.tab-content').forEach(el=>el.classList.add('hidden'));
   $('stories').style.display='none';
   $('messages-tab').classList.remove('hidden');
-  const {data:msgs}=await db.from('messages').select('*').or('sender_id.eq.'+me.id+',receiver_id.eq.'+me.id).order('created_at',{ascending:false});
+  let msgs=[];try{const r=await db.from('messages').select('*').or('sender_id.eq.'+me.id+',receiver_id.eq.'+me.id).order('created_at',{ascending:false});msgs=r.data||[]}catch(e){}
   const box=$('conversations');box.innerHTML='';
   const people=Object.values(profilesById).filter(p=>p.id!==me.id);
   if(!people.length){box.innerHTML='<p class="text-zinc-400 text-sm">Ninguém para conversar ainda.</p>';return}
