@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Hyu Social</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="icon-192.png">
+    <meta name="theme-color" content="#000000">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
     <style>
@@ -272,6 +275,8 @@
   <h2 class="text-xl font-semibold mb-2 text-center">Configurações</h2>
   <p class="text-sm text-zinc-400 mb-6 text-center">Sua conta, suas regras.</p>
   <button id="admin-btn" onclick="openAdmin()" class="hidden w-full py-3 bg-blue-600 rounded-xl font-semibold mb-3">Painel do dono</button>
+  <button id="install-btn" onclick="installApp()" class="hidden w-full py-3 bg-zinc-800 rounded-xl font-semibold mb-3">Instalar app</button>
+  <button onclick="enableNotifications()" class="w-full py-3 bg-zinc-800 rounded-xl font-semibold mb-3">Ativar avisos no celular</button>
   <button onclick="hideSettings()" class="w-full py-3 bg-zinc-800 rounded-xl font-semibold mb-3">Voltar</button>
   <div class="border border-red-900 rounded-2xl p-4">
    <p class="font-semibold text-red-400 mb-1">Excluir conta</p>
@@ -808,6 +813,38 @@ async function deleteAccount(){
 }
 document.addEventListener('input',e=>{if(e.target.id==='search-input')renderSearch(e.target.value.trim().toLowerCase())});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='chat-input')sendMessage()});
+
+let deferredInstall=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;const b=$('install-btn');if(b)b.classList.remove('hidden')});
+async function installApp(){
+  if(deferredInstall){deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;$('install-btn').classList.add('hidden')}
+  else alert('No menu do navegador, toque em Instalar app ou Adicionar à tela inicial.');
+}
+async function enableNotifications(){
+  if(!('Notification' in window)){alert('Este navegador não suporta avisos.');return}
+  const perm=await Notification.requestPermission();
+  alert(perm==='granted'?'Avisos ativados. Você será avisado de mensagens novas com o app aberto ou em segundo plano.':'Avisos não ativados. Libere nas configurações do navegador.');
+  if(perm==='granted')notifyMe('Hyu Social','Avisos ativados 💚');
+}
+function notifyMe(title,body){
+  if(!('Notification' in window)||Notification.permission!=='granted')return;
+  if(navigator.serviceWorker&&navigator.serviceWorker.ready){
+    navigator.serviceWorker.ready.then(reg=>reg.showNotification(title,{body,icon:'icon-192.png'})).catch(()=>{try{new Notification(title,{body,icon:'icon-192.png'})}catch(e){}});
+  }else{try{new Notification(title,{body,icon:'icon-192.png'})}catch(e){}}
+}
+let lastMsgCheck=new Date().toISOString();
+async function checkNewMessages(){
+  if(!me)return;
+  const {data}=await db.from('messages').select('*').eq('receiver_id',me.id).gt('created_at',lastMsgCheck).order('created_at');
+  if(data&&data.length){
+    lastMsgCheck=data[data.length-1].created_at;
+    const last=data[data.length-1];
+    const prof=profilesById[last.sender_id];
+    notifyMe(prof?prof.name:'Hyu Social',last.content);
+  }
+}
+setInterval(checkNewMessages,15000);
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 db.auth.onAuthStateChange(()=>refresh());
 refresh();
 
