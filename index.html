@@ -4,126 +4,274 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hyu Social</title>
-<meta name="description" content="A rede social do hyu. Crie sua conta, poste e siga seus amigos.">
+<meta name="description" content="A rede social do hyu. Crie sua conta, poste, curta e siga seus amigos.">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#000;color:#fff;font-family:Inter,system-ui,Arial,sans-serif;min-height:100vh}
-header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid #161616;position:sticky;top:0;background:#000;z-index:5}
-.logo{display:flex;align-items:center;gap:10px}.mark{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#22c55e,#7c3aed);display:grid;place-items:center;font-weight:900;font-style:italic}
-header b{letter-spacing:.14em}header button,.btn{background:linear-gradient(90deg,#7c3aed,#8b5cf6);color:#fff;border:0;border-radius:12px;padding:11px 16px;font-weight:700;cursor:pointer}
-main{width:min(620px,100%);margin:0 auto;padding:24px 16px 60px}
-.card{border:1px solid #1e1e1e;border-radius:22px;padding:26px;background:#050505;margin-bottom:18px}
+*{box-sizing:border-box}body{margin:0;color:#fff;font-family:Inter,system-ui,Arial,sans-serif;min-height:100vh;background:radial-gradient(900px 500px at 20% -10%,#2a1454 0,transparent 60%),radial-gradient(800px 500px at 90% 0,#06351c 0,transparent 55%),#000}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid #1a1a1a;position:sticky;top:0;background:rgba(0,0,0,.88);backdrop-filter:blur(10px);z-index:5}
+.logo{display:flex;align-items:center;gap:10px}.mark{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#22c55e,#7c3aed);display:grid;place-items:center;font-weight:900;font-style:italic;animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08) rotate(-3deg)}}
+header b{letter-spacing:.14em}
+button,.btn{background:linear-gradient(90deg,#7c3aed,#8b5cf6);color:#fff;border:0;border-radius:12px;padding:11px 16px;font-weight:700;cursor:pointer;transition:transform .15s,filter .15s}
+button:hover{transform:translateY(-2px);filter:brightness(1.12)}button:active{transform:scale(.98)}
+.ghost{background:#111;border:1px solid #2a2a2a}
+main{width:min(620px,100%);margin:0 auto;padding:22px 16px 110px}
+.card{border:1px solid #202020;border-radius:22px;padding:26px;background:rgba(5,5,5,.92);margin-bottom:18px;animation:rise .7s ease both;box-shadow:0 20px 60px rgba(124,58,237,.16)}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 h1{font-size:28px;margin:0 0 8px}.sub{color:#9a9a9a;line-height:1.55;margin:0 0 20px}
 input,textarea{width:100%;background:#0d0d0d;border:1px solid #262626;border-radius:12px;color:#fff;padding:14px;font-size:16px;margin-bottom:12px;font-family:inherit}
-textarea{min-height:90px;resize:vertical}
-.row{display:flex;gap:10px}.row>*{flex:1}
-.ghost{background:#0d0d0d;border:1px solid #262626}
-#msg{color:#bbb;line-height:1.55;min-height:24px}
-.post{border:1px solid #1c1c1c;border-radius:18px;padding:18px;background:#050505;margin-bottom:14px}
-.post .who{color:#a78bfa;font-weight:700;margin-bottom:6px}
-.post .when{color:#777;font-size:13px;font-weight:400;margin-left:8px}
-.post p{margin:0;line-height:1.6;white-space:pre-wrap;word-break:break-word}
-.hidden{display:none}
-footer{text-align:center;color:#777;font-size:13px;padding:20px}
-
-body{background:radial-gradient(900px 500px at 20% -10%,#2a1454 0,transparent 60%),radial-gradient(800px 500px at 90% 0,#06351c 0,transparent 55%),#000}
-.mark{animation:pulse 2.4s ease-in-out infinite}
-@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08) rotate(-3deg)}}
-.card{animation:rise .7s ease both;box-shadow:0 20px 60px rgba(124,58,237,.18)}
-@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
-.post{animation:rise .5s ease both}
-button,.btn{transition:transform .15s ease,filter .15s ease}
-button:hover,.btn:hover{transform:translateY(-2px);filter:brightness(1.12)}
-button:active,.btn:active{transform:scale(.98)}
 input:focus,textarea:focus{outline:2px solid #7c3aed;border-color:transparent}
-.hearts{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
-.hearts span{position:absolute;bottom:-40px;color:#22c55e;opacity:.35;animation:float linear infinite}
-@keyframes float{to{transform:translateY(-110vh) rotate(40deg);opacity:0}}
-header,main,footer{position:relative;z-index:1}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+textarea{min-height:84px;resize:vertical}.row{display:flex;gap:10px}.row>*{flex:1}
+#msg{color:#bbb;line-height:1.55;min-height:24px}
+.post{border:1px solid #1d1d1d;border-radius:18px;padding:16px;background:rgba(5,5,5,.92);margin-bottom:14px;animation:rise .5s ease both}
+.phead{display:flex;align-items:center;gap:11px;margin-bottom:10px}
+.avatar{width:44px;height:44px;border-radius:50%;flex:0 0 44px;display:grid;place-items:center;font-weight:900;background:linear-gradient(135deg,#7c3aed,#22c55e);overflow:hidden}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.who{font-weight:800}.when{color:#777;font-size:12.5px}
+.post p{margin:0;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+.actions{display:flex;gap:8px;margin-top:14px}.actions button{flex:1;background:#111;border:1px solid #262626}
+.actions button.liked{background:linear-gradient(90deg,#7c3aed,#22c55e);border-color:transparent}
+.comments{margin-top:12px;border-top:1px solid #1c1c1c;padding-top:12px}
+.comment{margin-bottom:10px;line-height:1.5}.comment b{color:#a78bfa}
+.profileTop{display:flex;align-items:center;gap:18px}
+.bigAvatar{width:86px;height:86px;flex-basis:86px;font-size:34px}
+.stats{display:flex;gap:22px;text-align:center;flex:1;justify-content:space-around}
+.stats b{display:block;font-size:19px}.stats span{color:#999;font-size:13px}
+.bio{line-height:1.6;color:#ddd;margin:16px 0;white-space:pre-wrap}
+.person{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid #1a1a1a}
+.person .grow{flex:1}.person small{color:#999;display:block;margin-top:2px;line-height:1.4}
+nav{position:fixed;left:0;right:0;bottom:0;background:rgba(0,0,0,.94);border-top:1px solid #202020;display:none;z-index:6}
+nav .wrap{width:min(620px,100%);margin:0 auto;display:flex}
+nav button{flex:1;background:none;border-radius:0;padding:13px 4px;font-size:13px;color:#aaa}
+nav button.on{color:#fff;background:linear-gradient(90deg,rgba(124,58,237,.35),rgba(34,197,94,.25))}
+nav .ico{display:block;font-size:20px;margin-bottom:2px}
+.hidden{display:none!important}
+footer{text-align:center;color:#777;font-size:13px;padding:20px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <header>
 <div class="logo"><div class="mark">H</div><b>HYU SOCIAL</b></div>
-<button id="logout" class="hidden">Sair</button>
+<button id="logout" class="ghost hidden">Sair</button>
 </header>
 <main>
 <section class="card" id="authCard">
 <h1>Bem-vindo</h1>
-<p class="sub">Crie sua conta ou entre para postar e seguir seus amigos.</p>
+<p class="sub">Crie sua conta ou entre para postar, curtir e seguir seus amigos.</p>
 <input id="name" placeholder="Seu nome (só para conta nova)" autocomplete="name">
 <input id="email" type="email" placeholder="Email" autocomplete="email">
 <input id="password" type="password" placeholder="Senha" autocomplete="current-password">
-<div class="row">
-<button class="btn" id="login">Entrar</button>
-<button class="btn ghost" id="signup">Criar conta</button>
-</div>
+<div class="row"><button id="login">Entrar</button><button id="signup" class="ghost">Criar conta</button></div>
 <p id="msg"></p>
 </section>
-<section class="card hidden" id="composer">
+
+<div id="app" class="hidden">
+<section id="view-feed">
+<div class="card">
 <h1 id="hello">Oi!</h1>
 <p class="sub">O que você quer compartilhar hoje?</p>
 <textarea id="postText" maxlength="500" placeholder="Escreva seu post..."></textarea>
-<button class="btn" id="publish" style="width:100%">Postar</button>
+<button id="publish" style="width:100%">Postar</button>
 <p id="msg2"></p>
+</div>
+<div id="feed"></div>
 </section>
-<section id="feed"></section>
-</main>
+
+<section id="view-people" class="hidden">
+<div class="card"><h1>Pessoas</h1><p class="sub">Encontre gente para seguir.</p><div id="people"></div></div>
+</section>
+
+<section id="view-profile" class="hidden">
+<div class="card">
+<div class="profileTop">
+<div class="avatar bigAvatar" id="myAvatar">H</div>
+<div class="stats">
+<div><b id="stPosts">0</b><span>posts</span></div>
+<div><b id="stFollowers">0</b><span>seguidores</span></div>
+<div><b id="stFollowing">0</b><span>seguindo</span></div>
+</div>
+</div>
+<h1 id="myName" style="font-size:22px;margin-top:16px">Meu perfil</h1>
+<p class="bio" id="myBio"></p>
+<button id="editBtn" class="ghost" style="width:100%">Editar perfil</button>
+<div id="editBox" class="hidden" style="margin-top:16px">
+<input id="editName" placeholder="Nome">
+<textarea id="editBio" maxlength="160" placeholder="Bio: fale de você"></textarea>
+<input id="editAvatar" placeholder="Link da foto de perfil (opcional)">
+<button id="saveProfile" style="width:100%">Salvar perfil</button>
+<p id="msg3"></p>
+</div>
+</div>
+<h2 style="margin:4px 2px 14px">Meus posts</h2>
+<div id="myPosts"></div>
+</section>
+</div>
 <footer>© 2026 Hyu Social — Todos os direitos reservados</footer>
+</main>
+<nav id="nav"><div class="wrap">
+<button data-view="feed" class="on"><span class="ico">⌂</span>Feed</button>
+<button data-view="people"><span class="ico">◎</span>Pessoas</button>
+<button data-view="profile"><span class="ico">◉</span>Perfil</button>
+</div></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const SUPABASE_URL='https://nwshltvdmtdeshfoefdm.supabase.co';
-const SUPABASE_ANON_KEY='sb_publishable_sbOV-0rXfXGv-6qyT-0osA_gPe_9p_W';
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+const db=window.supabase.createClient('https://nwshltvdmtdeshfoefdm.supabase.co','sb_publishable_sbOV-0rXfXGv-6qyT-0osA_gPe_9p_W');
 const $=id=>document.getElementById(id);
-let me=null;
-function say(t){$('msg').textContent=t;$('msg2').textContent=t}
+let me=null,myProfile=null,profilesById={};
+function say(t){$('msg').textContent=t;$('msg2').textContent=t;$('msg3').textContent=t}
+function avatarHtml(p,name){
+ const a=document.createElement('div');a.className='avatar';
+ if(p&&p.avatar_url){const img=document.createElement('img');img.src=p.avatar_url;img.alt='';a.appendChild(img)}
+ else a.textContent=(name||'H').trim().charAt(0).toUpperCase()||'H';
+ return a;
+}
+async function ensureProfile(){
+ const name=me.user_metadata.name||me.email.split('@')[0];
+ await db.from('profiles').upsert({id:me.id,name},{onConflict:'id',ignoreDuplicates:true});
+ const {data}=await db.from('profiles').select('*').eq('id',me.id).single();
+ myProfile=data||{id:me.id,name,bio:'',avatar_url:''};
+}
 async function refresh(){
  const {data}=await db.auth.getSession();
  me=data.session?data.session.user:null;
  $('authCard').classList.toggle('hidden',!!me);
- $('composer').classList.toggle('hidden',!me);
+ $('app').classList.toggle('hidden',!me);
  $('logout').classList.toggle('hidden',!me);
- if(me)$('hello').textContent='Oi, '+(me.user_metadata.name||me.email)+'';
- loadFeed();
+ $('nav').style.display=me?'block':'none';
+ if(me){await ensureProfile();$('hello').textContent='Oi, '+myProfile.name;await loadAll()}
+}
+async function loadAll(){await loadProfiles();await loadFeed();await loadPeople();await loadMyProfile()}
+async function loadProfiles(){
+ const {data}=await db.from('profiles').select('*').order('name');
+ profilesById={};(data||[]).forEach(p=>profilesById[p.id]=p);
 }
 async function loadFeed(){
- const {data,error}=await db.from('posts').select('id,author_name,content,created_at').order('created_at',{ascending:false}).limit(50);
- const feed=$('feed');feed.innerHTML='';
- if(error){feed.innerHTML='<div class="post"><p>Feed chegando</p></div>';return}
- if(!data.length){feed.innerHTML='<div class="post"><p>Nenhum post ainda. Seja o primeiro</p></div>';return}
- for(const p of data){
+ const [{data:posts},{data:likes},{data:comments}]=await Promise.all([
+  db.from('posts').select('*').order('created_at',{ascending:false}).limit(50),
+  db.from('likes').select('*'),
+  db.from('comments').select('*').order('created_at')
+ ]);
+ renderPosts($('feed'),posts||[],likes||[],comments||[],'Nenhum post ainda. Seja o primeiro.');
+ const mine=(posts||[]).filter(p=>p.user_id===me.id);
+ renderPosts($('myPosts'),mine,likes||[],comments||[],'Você ainda não postou nada.');
+ $('stPosts').textContent=mine.length;
+}
+function renderPosts(box,posts,likes,comments,empty){
+ box.innerHTML='';
+ if(!posts.length){box.innerHTML='<div class="post"><p></p></div>';box.querySelector('p').textContent=empty;return}
+ for(const p of posts){
+  const prof=profilesById[p.user_id];
+  const name=(prof&&prof.name)||p.author_name||'Alguém';
+  const myLikes=likes.filter(l=>l.post_id===p.id);
+  const liked=myLikes.some(l=>l.user_id===me.id);
+  const postComments=comments.filter(c=>c.post_id===p.id);
   const d=document.createElement('article');d.className='post';
-  const when=new Date(p.created_at).toLocaleString('pt-BR');
-  d.innerHTML='<div class="who"></div><p></p>';
-  d.querySelector('.who').textContent=p.author_name||'Alguém';
-  const s=document.createElement('span');s.className='when';s.textContent=when;d.querySelector('.who').appendChild(s);
-  d.querySelector('p').textContent=p.content;
-  feed.appendChild(d);
+  const head=document.createElement('div');head.className='phead';head.appendChild(avatarHtml(prof,name));
+  const hw=document.createElement('div');hw.innerHTML='<div class="who"></div><div class="when"></div>';
+  hw.querySelector('.who').textContent=name;
+  hw.querySelector('.when').textContent=new Date(p.created_at).toLocaleString('pt-BR');
+  head.appendChild(hw);d.appendChild(head);
+  const body=document.createElement('p');body.textContent=p.content;d.appendChild(body);
+  const actions=document.createElement('div');actions.className='actions';
+  const likeBtn=document.createElement('button');likeBtn.textContent=(liked?'Curtido':'Curtir')+' · '+myLikes.length;
+  if(liked)likeBtn.classList.add('liked');
+  likeBtn.onclick=async()=>{
+   if(liked)await db.from('likes').delete().eq('post_id',p.id).eq('user_id',me.id);
+   else await db.from('likes').insert({post_id:p.id,user_id:me.id});
+   loadFeed();
+  };
+  const comBtn=document.createElement('button');comBtn.textContent='Comentários · '+postComments.length;
+  actions.append(likeBtn,comBtn);d.appendChild(actions);
+  const cbox=document.createElement('div');cbox.className='comments hidden';
+  for(const c of postComments){
+   const cd=document.createElement('div');cd.className='comment';
+   const b=document.createElement('b');b.textContent=c.author_name+' ';
+   cd.append(b,document.createTextNode(c.content));cbox.appendChild(cd);
+  }
+  const input=document.createElement('input');input.placeholder='Escreva um comentário...';input.maxLength=300;
+  const send=document.createElement('button');send.textContent='Comentar';send.style.width='100%';
+  send.onclick=async()=>{
+   const content=input.value.trim();if(!content)return;
+   const {error}=await db.from('comments').insert({post_id:p.id,user_id:me.id,author_name:myProfile.name,content});
+   if(error)return say('Não consegui comentar agora.');
+   loadFeed();
+  };
+  cbox.append(input,send);d.appendChild(cbox);
+  comBtn.onclick=()=>cbox.classList.toggle('hidden');
+  box.appendChild(d);
  }
 }
+async function loadPeople(){
+ const {data:follows}=await db.from('follows').select('*').eq('follower_id',me.id);
+ const following=new Set((follows||[]).map(f=>f.following_id));
+ const box=$('people');box.innerHTML='';
+ const others=Object.values(profilesById).filter(p=>p.id!==me.id);
+ if(!others.length){box.innerHTML='<p class="sub">Ainda não há outras pessoas por aqui. Chama seus amigos.</p>';return}
+ for(const p of others){
+  const row=document.createElement('div');row.className='person';
+  row.appendChild(avatarHtml(p,p.name));
+  const grow=document.createElement('div');grow.className='grow';
+  const b=document.createElement('b');b.textContent=p.name;grow.appendChild(b);
+  if(p.bio){const s=document.createElement('small');s.textContent=p.bio;grow.appendChild(s)}
+  const btn=document.createElement('button');const isFollowing=following.has(p.id);
+  btn.textContent=isFollowing?'Seguindo':'Seguir';if(isFollowing)btn.className='ghost';
+  btn.onclick=async()=>{
+   if(isFollowing)await db.from('follows').delete().eq('follower_id',me.id).eq('following_id',p.id);
+   else await db.from('follows').insert({follower_id:me.id,following_id:p.id});
+   await loadPeople();await loadMyProfile();
+  };
+  row.append(grow,btn);box.appendChild(row);
+ }
+}
+async function loadMyProfile(){
+ const [{count:followers},{count:following}]=await Promise.all([
+  db.from('follows').select('*',{count:'exact',head:true}).eq('following_id',me.id),
+  db.from('follows').select('*',{count:'exact',head:true}).eq('follower_id',me.id)
+ ]);
+ $('stFollowers').textContent=followers||0;
+ $('stFollowing').textContent=following||0;
+ $('myName').textContent=myProfile.name;
+ $('myBio').textContent=myProfile.bio||'Sem bio ainda. Toque em Editar perfil.';
+ const av=$('myAvatar');av.innerHTML='';
+ if(myProfile.avatar_url){const img=document.createElement('img');img.src=myProfile.avatar_url;img.alt='';av.appendChild(img)}
+ else av.textContent=myProfile.name.charAt(0).toUpperCase();
+ $('editName').value=myProfile.name;$('editBio').value=myProfile.bio||'';$('editAvatar').value=myProfile.avatar_url||'';
+}
+document.querySelectorAll('nav button').forEach(btn=>{
+ btn.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('on'));btn.classList.add('on');
+  ['feed','people','profile'].forEach(v=>$('view-'+v).classList.toggle('hidden',v!==btn.dataset.view));
+  window.scrollTo({top:0,behavior:'smooth'});
+ };
+});
+$('editBtn').onclick=()=>$('editBox').classList.toggle('hidden');
+$('saveProfile').onclick=async()=>{
+ const name=$('editName').value.trim()||myProfile.name;
+ const bio=$('editBio').value.trim(),avatar_url=$('editAvatar').value.trim();
+ const {error}=await db.from('profiles').upsert({id:me.id,name,bio,avatar_url});
+ if(error)return say('Não consegui salvar o perfil.');
+ myProfile={...myProfile,name,bio,avatar_url};say('Perfil salvo.');await loadAll();
+};
 $('signup').onclick=async()=>{
  const name=$('name').value.trim(),email=$('email').value.trim(),password=$('password').value;
  if(!name||!email||password.length<6)return say('Preencha nome, email e uma senha com pelo menos 6 letras/números.');
  const {error}=await db.auth.signUp({email,password,options:{data:{name}}});
- say(error?error.message:'Conta criada Se pedir, confirme no seu email e depois entre.');
+ say(error?error.message:'Conta criada. Se pedir, confirme no seu email e depois entre.');
  refresh();
 };
 $('login').onclick=async()=>{
- const email=$('email').value.trim(),password=$('password').value;
- const {error}=await db.auth.signInWithPassword({email,password});
- say(error?'Não consegui entrar. Confira email e senha.':'Entrou');
+ const {error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
+ say(error?'Não consegui entrar. Confira email e senha.':'Entrou.');
  refresh();
 };
 $('logout').onclick=async()=>{await db.auth.signOut();refresh()};
 $('publish').onclick=async()=>{
- const content=$('postText').value.trim();
- if(!content)return say('Escreva alguma coisa primeiro.');
- const {error}=await db.from('posts').insert({user_id:me.id,author_name:me.user_metadata.name||me.email,content});
+ const content=$('postText').value.trim();if(!content)return say('Escreva alguma coisa primeiro.');
+ const {error}=await db.from('posts').insert({user_id:me.id,author_name:myProfile.name,content});
  if(error)return say('Não consegui postar agora. Tente de novo.');
- $('postText').value='';say('Postado');loadFeed();
+ $('postText').value='';say('Postado.');loadFeed();
 };
-db.auth.onAuthStateChange(refresh);
+db.auth.onAuthStateChange(()=>refresh());
 refresh();
 </script>
 </body>
