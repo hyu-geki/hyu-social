@@ -292,8 +292,20 @@ function changeProfilePic(e){
   const file=e.target.files[0];if(!file)return;pendingAvatarFile=file;
   const r=new FileReader();r.onload=ev=>{$('edit-profile-pic').src=ev.target.result};r.readAsDataURL(file);
 }
+
+async function shrinkImage(file){
+  try{
+    const bmp=await createImageBitmap(file);
+    const max=1280,scale=Math.min(1,max/Math.max(bmp.width,bmp.height));
+    const canvas=document.createElement('canvas');
+    canvas.width=Math.round(bmp.width*scale);canvas.height=Math.round(bmp.height*scale);
+    canvas.getContext('2d').drawImage(bmp,0,0,canvas.width,canvas.height);
+    return await new Promise(r=>canvas.toBlob(r,'image/jpeg',0.85));
+  }catch(e){return file}
+}
 async function uploadPhoto(file){
-  const path=me.id+'/'+Date.now()+'-'+file.name.replace(/[^\w.\-]/g,'_');
+  file=await shrinkImage(file);
+  const path=me.id+'/'+Date.now()+'.jpg';
   const {error}=await db.storage.from('media').upload(path,file,{upsert:true});
   if(error)throw error;
   return db.storage.from('media').getPublicUrl(path).data.publicUrl;
@@ -313,7 +325,7 @@ async function saveProfileChanges(){
     const {error}=await db.from('profiles').upsert({id:me.id,name,bio,avatar_url});
     if(error)throw error;
     pendingAvatarFile=null;hideEditProfileModal();await loadAll();
-  }catch(e){alert('Não consegui salvar o perfil. Tente de novo.')}
+  }catch(e){alert('Não consegui salvar o perfil: '+(e.message||e))}
 }
 function previewMedia(e){
   const file=e.target.files[0];if(!file)return;
@@ -333,7 +345,7 @@ async function postContentDirect(){
     currentFile=null;currentType=null;$('caption-input').value='';
     hideCreateModal();await loadAll();switchTab(0);
     setTimeout(()=>$('hashtag-modal').classList.remove('hidden'),300);
-  }catch(e){alert('Não consegui publicar agora. Confira a conexão e tente de novo.')}
+  }catch(e){alert('Não consegui publicar agora: '+(e.message||e))}
 }
 function closeHashtagModal(){$('hashtag-modal').classList.add('hidden')}
 function saveHashtagsAndClose(){closeHashtagModal()}
