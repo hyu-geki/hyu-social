@@ -389,7 +389,7 @@ $('searchInput').oninput=async e=>{
  }
  const {data:posts}=await db.from('posts').select('*').ilike('content','%'+q+'%').order('created_at',{ascending:false}).limit(20);
  const div=document.createElement('div');box.appendChild(div);
- if(posts&&posts.length){const [{data:likes},{data:comments}]=await Promise.all([db.from('likes').select('*'),db.from('comments').select('*')]);renderPosts(div,posts,likes||[],comments||(),'')}
+ if(posts&&posts.length){const [{data:likes},{data:comments}]=await Promise.all([db.from('likes').select('*'),db.from('comments').select('*')]);renderPosts(div,posts,likes||[],comments||[],'')}
  if(!people.length&&!(posts&&posts.length))box.innerHTML='<p class="sub">Nada encontrado.</p>';
 };
 db.auth.onAuthStateChange(()=>refresh());
