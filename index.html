@@ -136,7 +136,27 @@
                 <div id="profile-posts" class="grid grid-cols-3 gap-1"></div>
             </div>
         </div>
+    
+<div id="user-tab" class="tab-content hidden">
+ <div class="max-w-[470px] mx-auto px-4 pt-20">
+  <button onclick="switchTab(2)" class="text-blue-500 font-semibold mb-4">‹ Voltar</button>
+  <div class="flex items-center gap-6">
+   <div class="w-24 h-24 rounded-full bg-gradient-to-tr from-purple-500 via-pink-500 to-yellow-500 p-1"><div class="w-full h-full bg-black rounded-full overflow-hidden"><img id="user-pic" class="w-full h-full object-cover"></div></div>
+   <div class="flex-1">
+    <span id="user-name" class="text-2xl font-light"></span>
+    <div class="flex justify-between mt-6 text-center">
+     <div><div class="font-bold" id="user-posts-count">0</div><div class="text-xs text-zinc-400">publicações</div></div>
+     <div><div class="font-bold" id="user-followers-count">0</div><div class="text-xs text-zinc-400">seguidores</div></div>
+     <div><div class="font-bold" id="user-following-count">0</div><div class="text-xs text-zinc-400">seguindo</div></div>
     </div>
+   </div>
+  </div>
+  <p id="user-bio" class="text-sm mt-4"></p>
+  <button id="user-follow-btn" class="mt-4 w-full py-2 rounded-lg font-semibold bg-blue-500">Seguir</button>
+  <div class="mt-8"><h3 class="font-semibold mb-4">Publicações</h3><div id="user-posts" class="grid grid-cols-3 gap-1"></div></div>
+ </div>
+</div>
+</div>
 
     <!-- CREATE MODAL -->
     <div id="create-modal" class="hidden fixed inset-0 bg-black/90 z-[100] flex items-end lg:items-center justify-center">
@@ -377,6 +397,8 @@ function renderFeed(){
     if(!post.media_url)d.querySelector('.text-xl').textContent=post.content;
     d.querySelector('.cap-name').textContent=name;
     d.querySelector('.cap-text').textContent=post.media_url?post.content:'';
+    d.querySelector('.flex.items-center.gap-3').onclick=()=>openProfile(post.user_id);
+    d.querySelector('.flex.items-center.gap-3').classList.add('cursor-pointer');
     const fb=d.querySelector('.follow-btn');
     if(fb)fb.onclick=()=>toggleFollow(post.user_id);
     d.querySelector('.like-btn').onclick=async()=>{
@@ -425,7 +447,8 @@ function renderSearch(q){
     row.querySelector('img').src=avatarOf(p);
     row.querySelector('.font-semibold').textContent=p.name;
     row.querySelector('.text-xs').textContent=p.bio||'';
-    row.querySelector('button').onclick=()=>toggleFollow(p.id);
+    row.querySelector('button').onclick=e=>{e.stopPropagation();toggleFollow(p.id)};
+    row.onclick=()=>openProfile(p.id);row.classList.add('cursor-pointer');
     box.appendChild(row);
   });
 }
@@ -440,6 +463,37 @@ function renderProfilePosts(){
     if(!post.media_url)div.firstChild.textContent=post.content;
     c.appendChild(div);
   });
+}
+
+function openProfile(userId){
+  const prof=profilesById[userId];if(!prof)return;
+  if(userId===me.id){switchTab(3);return}
+  $('user-pic').src=avatarOf(prof);
+  $('user-name').textContent=prof.name;
+  $('user-bio').textContent=prof.bio||'';
+  const mine=posts.filter(p=>p.user_id===userId);
+  $('user-posts-count').textContent=mine.length;
+  $('user-followers-count').textContent=follows.filter(f=>f.following_id===userId).length;
+  $('user-following-count').textContent=follows.filter(f=>f.follower_id===userId).length;
+  const following=follows.some(f=>f.follower_id===me.id&&f.following_id===userId);
+  const btn=$('user-follow-btn');
+  btn.textContent=following?'Seguindo':'Seguir';
+  btn.className='mt-4 w-full py-2 rounded-lg font-semibold '+(following?'bg-zinc-800':'bg-blue-500');
+  btn.onclick=async()=>{await toggleFollow(userId);openProfile(userId)};
+  const grid=$('user-posts');grid.innerHTML='';
+  mine.forEach(post=>{
+    const div=document.createElement('div');div.className='aspect-square bg-zinc-800 overflow-hidden';
+    if(isVideo(post))div.innerHTML='<video class="w-full h-full object-cover" muted playsinline></video>';
+    else if(post.media_url)div.innerHTML='<img class="w-full h-full object-cover">';
+    else div.innerHTML='<div class="w-full h-full p-2 text-xs flex items-center"></div>';
+    const m=div.querySelector('video,img');if(m)m.src=post.media_url;
+    if(!post.media_url)div.firstChild.textContent=post.content;
+    grid.appendChild(div);
+  });
+  document.querySelectorAll('.tab-content').forEach(el=>el.classList.add('hidden'));
+  $('stories').style.display='none';
+  $('user-tab').classList.remove('hidden');
+  window.scrollTo({top:0});
 }
 function switchTab(tab){
   document.querySelectorAll('.tab-content').forEach(el=>el.classList.add('hidden'));
