@@ -33,6 +33,11 @@
         }
         
         .reel-video { max-height: 70vh; }
+        video::-webkit-media-controls { display: none !important; }
+        .hyu-pause-btn { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:transparent; border:0; cursor:pointer; z-index:5; }
+        .hyu-pause-btn span { width:72px; height:72px; border-radius:9999px; background:rgba(0,0,0,.55); border:2px solid #22c55e; color:#fff; display:flex; align-items:center; justify-content:center; font-size:30px; }
+        .hyu-pause-btn.playing span { opacity:0; transition:opacity .2s; }
+        .hyu-pause-btn.playing:active span { opacity:1; }
     </style>
 </head>
 <body class="bg-black text-white min-h-screen pb-16">
@@ -482,6 +487,17 @@ async function postContentDirect(){
 function closeHashtagModal(){$('hashtag-modal').classList.add('hidden')}
 function saveHashtagsAndClose(){closeHashtagModal()}
 function isVideo(p){return p.media_url&&/\.mp4($|\?)/i.test(p.media_url)}
+function addHyuPause(video){
+  if(!video||video.dataset.hyuPause)return;
+  video.dataset.hyuPause='1';video.controls=false;video.removeAttribute('controls');
+  const wrap=document.createElement('div');wrap.className='relative';
+  video.parentNode.insertBefore(wrap,video);wrap.appendChild(video);
+  const btn=document.createElement('button');btn.type='button';btn.className='hyu-pause-btn';btn.setAttribute('aria-label','Pausar ou continuar');
+  btn.innerHTML='<span><i class="fa-solid fa-play"></i></span>';wrap.appendChild(btn);
+  const sync=()=>{btn.classList.toggle('playing',!video.paused);btn.querySelector('i').className='fa-solid '+(video.paused?'fa-play':'fa-pause')};
+  btn.onclick=()=>{if(video.paused)video.play();else video.pause();setTimeout(sync,50)};
+  video.addEventListener('play',sync);video.addEventListener('pause',sync);sync();
+}
 function renderFeed(){
   const c=$('feed-posts');c.innerHTML='';
   if(!posts.length){c.innerHTML='<div class="px-4 py-16 text-center text-zinc-400">Nenhuma publicação ainda.<br>Toque no + e faça a primeira.</div>';return}
@@ -496,7 +512,7 @@ function renderFeed(){
     d.innerHTML=
      '<div class="flex items-center justify-between px-4 py-3"><div class="flex items-center gap-3"><img class="w-8 h-8 rounded-full object-cover"><span class="font-semibold"></span></div>'+
      (post.user_id!==me.id?'<button class="follow-btn bg-zinc-800 px-4 py-1.5 rounded-lg text-sm font-semibold">'+(following?'Seguindo':'Seguir')+'</button>':'<i class="fa-solid fa-ellipsis"></i>')+'</div>'+
-     (post.media_url?(isVideo(post)?'<video class="w-full" controls loop playsinline></video>':'<img class="w-full">'):'<div class="px-4 py-10 text-xl"></div>')+
+     (post.media_url?(isVideo(post)?'<video class="w-full" loop playsinline></video>':'<img class="w-full">'):'<div class="px-4 py-10 text-xl"></div>')+
      '<div class="px-4 py-3 flex gap-5 text-2xl"><i class="like-btn cursor-pointer '+(liked?'fa-solid text-red-500':'fa-regular')+' fa-heart"></i><i class="comment-btn fa-regular fa-comment cursor-pointer"></i><i class="share-btn fa-regular fa-paper-plane cursor-pointer"></i><span class="flex-1"></span><i class="save-btn cursor-pointer '+(saves.some(x=>x.post_id===post.id)?'fa-solid':'fa-regular')+' fa-bookmark"></i></div>'+
      ((post.boosted&&(!post.boosted_until||new Date(post.boosted_until)>new Date()))?'<div class="px-4 text-xs text-zinc-400">Impulsionado</div>':'')+
      '<div class="px-4 text-sm font-semibold">'+postLikes.length.toLocaleString('pt-BR')+' curtidas</div>'+
@@ -507,6 +523,7 @@ function renderFeed(){
     d.querySelector('.font-semibold').textContent=name;
     const media=d.querySelector('video,img.w-full');
     if(post.media_url&&media)media.src=post.media_url;
+    if(media&&media.tagName==='VIDEO')addHyuPause(media);
     if(!post.media_url)d.querySelector('.text-xl').textContent=post.content;
     d.querySelector('.cap-name').textContent=name;
     d.querySelector('.cap-text').textContent=post.media_url?post.content:'';
@@ -696,8 +713,9 @@ function renderReels(){
     const prof=profilesById[post.user_id];
     const name=(prof&&prof.name)||post.author_name||'Alguém';
     const d=document.createElement('div');d.className='relative border-b border-zinc-800';
-    d.innerHTML='<video class="w-full max-h-[82vh] object-cover" controls loop playsinline></video><div class="absolute bottom-4 left-4 right-4"><div class="font-semibold"></div><div class="text-sm"></div></div>';
+    d.innerHTML='<video class="w-full max-h-[82vh] object-cover" loop playsinline></video><div class="absolute bottom-4 left-4 right-4"><div class="font-semibold"></div><div class="text-sm"></div></div>';
     d.querySelector('video').src=post.media_url;
+    addHyuPause(d.querySelector('video'));
     d.querySelector('.font-semibold').textContent=name;
     d.querySelector('.text-sm').textContent=post.content||'';
     box.appendChild(d);
