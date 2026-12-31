@@ -486,7 +486,7 @@ function isVideo(p){return p.media_url&&/\.mp4($|\?)/i.test(p.media_url)}
 function renderFeed(){
   const c=$('feed-posts');c.innerHTML='';
   if(!posts.length){c.innerHTML='<div class="px-4 py-16 text-center text-zinc-400">Nenhuma publicação ainda.<br>Toque no + e faça a primeira.</div>';return}
-  posts.slice().sort((a,b)=>(b.boosted?1:0)-(a.boosted?1:0)).forEach(post=>{
+  posts.slice().sort((a,b)=>((b.boosted&&(!b.boosted_until||new Date(b.boosted_until)>new Date()))?1:0)-((a.boosted&&(!a.boosted_until||new Date(a.boosted_until)>new Date()))?1:0)).forEach(post=>{
     const prof=profilesById[post.user_id];
     const name=(prof&&prof.name)||post.author_name||'Alguém';
     const postLikes=likes.filter(l=>l.post_id===post.id);
@@ -499,7 +499,7 @@ function renderFeed(){
      (post.user_id!==me.id?'<button class="follow-btn bg-zinc-800 px-4 py-1.5 rounded-lg text-sm font-semibold">'+(following?'Seguindo':'Seguir')+'</button>':'<i class="fa-solid fa-ellipsis"></i>')+'</div>'+
      (post.media_url?(isVideo(post)?'<video class="w-full" controls loop playsinline></video>':'<img class="w-full">'):'<div class="px-4 py-10 text-xl"></div>')+
      '<div class="px-4 py-3 flex gap-5 text-2xl"><i class="like-btn cursor-pointer '+(liked?'fa-solid text-red-500':'fa-regular')+' fa-heart"></i><i class="comment-btn fa-regular fa-comment cursor-pointer"></i><i class="share-btn fa-regular fa-paper-plane cursor-pointer"></i><span class="flex-1"></span><i class="save-btn cursor-pointer '+(saves.some(x=>x.post_id===post.id)?'fa-solid':'fa-regular')+' fa-bookmark"></i></div>'+
-     (post.boosted?'<div class="px-4 text-xs text-zinc-400">Impulsionado</div>':'')+
+     ((post.boosted&&(!post.boosted_until||new Date(post.boosted_until)>new Date()))?'<div class="px-4 text-xs text-zinc-400">Impulsionado</div>':'')+
      '<div class="px-4 text-sm font-semibold">'+postLikes.length.toLocaleString('pt-BR')+' curtidas</div>'+
      '<div class="px-4 text-sm"><span class="font-semibold cap-name"></span> <span class="cap-text"></span></div>'+
      '<div class="px-4 text-xs text-zinc-500 mt-1">'+new Date(post.created_at).toLocaleString('pt-BR')+'</div>'+
@@ -793,19 +793,19 @@ async function openAdmin(){
 
 async function toggleFeatured(){
   const next=!myProfile.featured;
-  const {error}=await db.from('profiles').update({featured:next}).eq('id',me.id);
+  const {error}=await db.from('profiles').update({featured:next,featured_until:next?new Date(Date.now()+24*60*60*1000).toISOString():null}).eq('id',me.id);
   if(error){alert('Não consegui destacar: '+error.message);return}
   await loadAll();
-  alert(next?'Seu perfil está em destaque nas sugestões.':'Destaque do perfil desligado.');
+  alert(next?'Seu perfil está em destaque por 24 horas.':'Destaque do perfil desligado.');
 }
 async function boostLastPost(){
   const mine=posts.filter(p=>p.user_id===me.id);
   if(!mine.length){alert('Você ainda não tem post para impulsionar.');return}
   const post=mine[0];
-  const {error}=await db.from('posts').update({boosted:true}).eq('id',post.id);
+  const {error}=await db.from('posts').update({boosted:true,boosted_until:new Date(Date.now()+24*60*60*1000).toISOString()}).eq('id',post.id);
   if(error){alert('Não consegui impulsionar: '+error.message);return}
   await loadAll();
-  alert('Post impulsionado. Ele aparece primeiro no feed.');
+  alert('Post impulsionado por 24 horas. Ele aparece primeiro no feed.');
 }
 function switchTab(tab){
   clearInterval(chatTimer);
