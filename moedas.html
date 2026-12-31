@@ -27,6 +27,29 @@
 <p id="msg" class="text-sm text-green-400"></p>
 <a href="./" class="block text-center bg-white text-black py-3 rounded-xl font-bold mt-4">Abrir a Hyu Social</a>
 </div>
+
+<div id="pix-modal" class="hidden fixed inset-0 z-50 overflow-y-auto" style="background:radial-gradient(circle at top,#123a7a,#020617 65%)">
+ <div class="max-w-[520px] mx-auto px-5 py-8 text-center">
+  <button onclick="closePix()" class="float-left text-3xl leading-none">←</button>
+  <h2 class="font-bold text-xl">100 moedas</h2>
+  <div class="flex justify-between text-sm font-semibold mt-10"><span>Escaneie</span><span>Pague</span><span>Moedas!</span></div>
+  <p class="tracking-[.3em] text-zinc-300 mt-8">TOTAL</p>
+  <p class="text-5xl font-bold my-2" style="color:#38bdf8">R$ 2,00</p>
+  <p class="text-zinc-300">Escaneie o QR code com o app do seu banco</p>
+  <div class="bg-white rounded-3xl p-5 my-6 mx-auto max-w-[340px]" style="box-shadow:0 0 0 3px #38bdf8">
+    <img id="pix-qr" class="w-full hidden" alt="QR code Pix">
+    <div id="pix-qr-empty" class="aspect-square flex items-center justify-center text-zinc-600 text-sm px-6">QR code aparece aqui quando o Pix da GEKI Store estiver ligado.</div>
+  </div>
+  <div class="inline-block border border-cyan-400 text-cyan-300 rounded-xl px-4 py-2 font-semibold">Expira em <span id="pix-timer">30:00</span></div>
+  <button onclick="copyPix()" class="w-full bg-blue-600 py-4 rounded-2xl font-bold text-lg mt-6">Copiar código Pix</button>
+  <p class="text-zinc-400 text-sm mt-3">Copia e cola: cole no app do banco na opção Pix</p>
+  <div class="border border-zinc-700 rounded-2xl p-4 mt-6 text-left">
+    <p class="font-semibold">Aguardando pagamento...</p>
+    <p class="text-zinc-400 text-sm">Assim que o Pix cair, as moedas entram sozinhas.</p>
+  </div>
+  <p class="text-zinc-400 text-sm mt-6">Pagamento seguro via Pix</p>
+ </div>
+</div>
 <p class="text-center text-zinc-500 text-xs mt-6">© 2026 Hyu Social — Todos os direitos reservados</p></main>
 <script>
 const db=supabase.createClient('https://nwshltvdmtdeshfoefdm.supabase.co','sb_publishable_sbOV-0rXfXGv-6qyT-0osA_gPe_9p_W');
@@ -60,6 +83,9 @@ async function spend(kind){
 }
 function buyFeatured(){spend('featured')}
 function buyBoost(){spend('boost')}
-function pay(){$('pay-msg').textContent='Pagamento chegando em breve. Por enquanto pegue moedas grátis a cada hora.'}
+let pixCode='',pixSecs=1800,pixInt=null;
+function pay(){$('pix-modal').classList.remove('hidden');pixSecs=1800;clearInterval(pixInt);pixInt=setInterval(()=>{pixSecs=Math.max(0,pixSecs-1);$('pix-timer').textContent=String(Math.floor(pixSecs/60)).padStart(2,'0')+':'+String(pixSecs%60).padStart(2,'0')},1000)}
+function closePix(){$('pix-modal').classList.add('hidden');clearInterval(pixInt)}
+async function copyPix(){if(!pixCode){alert('O Pix da GEKI Store ainda está sendo ligado.');return}await navigator.clipboard.writeText(pixCode);alert('Código Pix copiado.')}
 load();
 </script></body></html>
