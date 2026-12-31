@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hyu Moedas</title><link rel="icon" href="icon-192.png"><script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script></head>
+<body class="bg-black text-white min-h-screen"><main class="max-w-[520px] mx-auto px-5 py-10">
+<div class="flex items-center gap-3 mb-8"><img src="icon-192.png" class="w-14 h-14 rounded-2xl"><div><h1 class="text-2xl font-bold">Hyu Moedas</h1><p class="text-zinc-400 text-sm">Moedas para destacar e impulsionar na Hyu Social.</p></div></div>
+<div id="login-box" class="border border-zinc-800 rounded-3xl p-5">
+<p class="text-sm text-zinc-300 mb-4">Entre com a mesma conta da Hyu Social.</p>
+<input id="email" type="email" placeholder="Email" class="w-full bg-zinc-900 rounded-xl px-4 py-3 mb-3 outline-none">
+<input id="password" type="password" placeholder="Senha" class="w-full bg-zinc-900 rounded-xl px-4 py-3 mb-3 outline-none">
+<button onclick="login()" class="w-full bg-blue-600 py-3 rounded-xl font-semibold">Entrar</button>
+<p id="login-msg" class="text-sm text-zinc-400 mt-3"></p></div>
+<div id="app-box" class="hidden">
+<section class="border border-zinc-800 rounded-3xl p-5 mb-4 text-center">
+<p class="text-zinc-400 text-sm">Seu saldo</p><p class="text-4xl font-bold my-2"><span id="coins">0</span> moedas</p>
+<button onclick="claim()" class="w-full bg-green-600 py-3 rounded-xl font-semibold">Pegar 10 moedas grátis</button>
+<p class="text-xs text-zinc-500 mt-2">Uma vez por hora.</p></section>
+<section class="border border-zinc-800 rounded-3xl p-5 mb-4">
+<h2 class="font-bold mb-3">Usar moedas</h2>
+<button onclick="buyFeatured()" class="w-full bg-zinc-800 py-3 rounded-xl font-semibold mb-3">Destacar perfil por 24h · 50 moedas</button>
+<button onclick="buyBoost()" class="w-full bg-zinc-800 py-3 rounded-xl font-semibold">Impulsionar último post por 24h · 50 moedas</button></section>
+<section class="border border-zinc-800 rounded-3xl p-5 mb-4">
+<h2 class="font-bold mb-2">Comprar moedas</h2>
+<p class="text-sm text-zinc-300 mb-4">100 moedas por R$ 2,00 no Pix.</p>
+<button onclick="pay()" class="w-full bg-purple-600 py-3 rounded-xl font-semibold">Comprar por R$ 2,00</button>
+<p id="pay-msg" class="text-sm text-zinc-400 mt-3"></p></section>
+<p id="msg" class="text-sm text-green-400"></p>
+<a href="./" class="block text-center bg-white text-black py-3 rounded-xl font-bold mt-4">Abrir a Hyu Social</a>
+</div>
+<p class="text-center text-zinc-500 text-xs mt-6">© 2026 Hyu Social — Todos os direitos reservados</p></main>
+<script>
+const db=supabase.createClient('https://nwshltvdmtdeshfoefdm.supabase.co','sb_publishable_sbOV-0rXfXGv-6qyT-0osA_gPe_9p_W');
+let me=null,profile=null;
+const $=id=>document.getElementById(id);
+async function load(){
+ const {data:{session}}=await db.auth.getSession();
+ if(!session)return;
+ me=session.user;
+ const {data}=await db.from('profiles').select('*').eq('id',me.id).single();
+ profile=data;
+ $('login-box').classList.add('hidden');$('app-box').classList.remove('hidden');
+ $('coins').textContent=profile.coins||0;
+}
+async function login(){
+ const {error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
+ if(error){$('login-msg').textContent='Não consegui entrar. Confira email e senha.';return}
+ load();
+}
+async function claim(){
+ const {data,error}=await db.rpc('claim_coins');
+ if(error){$('msg').textContent=error.message;return}
+ $('msg').textContent='Você pegou 10 moedas.';
+ load();
+}
+async function spend(kind){
+ const {error}=await db.rpc(kind==='featured'?'buy_featured':'buy_boost');
+ if(error){$('msg').textContent=error.message;return}
+ $('msg').textContent=kind==='featured'?'Perfil destacado por 24 horas.':'Post impulsionado por 24 horas.';
+ load();
+}
+function buyFeatured(){spend('featured')}
+function buyBoost(){spend('boost')}
+function pay(){$('pay-msg').textContent='Pagamento chegando em breve. Por enquanto pegue moedas grátis a cada hora.'}
+load();
+</script></body></html>
