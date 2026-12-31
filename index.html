@@ -443,10 +443,10 @@ async function uploadPhoto(file){
   return db.storage.from('media').getPublicUrl(path).data.publicUrl;
 }
 async function uploadVideo(file){
-  const res=await fetch('https://geki-host-production.up.railway.app/upload',{method:'POST',headers:{'Content-Type':'video/mp4','X-Filename':encodeURIComponent(file.name)},body:file});
-  const data=await res.json();
-  if(!res.ok||!data.link)throw new Error(data.error||'upload');
-  return data.link;
+  const path=me.id+'/'+Date.now()+'.mp4';
+  const {error}=await db.storage.from('media').upload(path,file,{upsert:true,contentType:'video/mp4'});
+  if(error)throw error;
+  return db.storage.from('media').getPublicUrl(path).data.publicUrl;
 }
 async function saveProfileChanges(){
   try{
