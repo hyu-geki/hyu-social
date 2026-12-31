@@ -219,7 +219,10 @@
  <div class="max-w-[470px] mx-auto px-4 pt-20">
   <button onclick="switchTab(3)" class="text-blue-500 font-semibold mb-3">‹ Voltar</button>
   <h2 class="text-xl font-semibold mb-1">Painel do dono</h2>
-  <p class="text-sm text-zinc-400 mb-5">Denúncias da rede. Só você vê esta tela.</p>
+  <p class="text-sm text-zinc-400 mb-5">Contas e denúncias da rede. Só você vê esta tela.</p>
+  <h3 class="font-semibold mb-2">Contas</h3>
+  <div id="admin-users" class="mb-6"></div>
+  <h3 class="font-semibold mb-2">Denúncias</h3>
   <div id="admin-reports"></div>
  </div>
 </div>
@@ -777,6 +780,17 @@ async function openAdmin(){
   document.querySelectorAll('.tab-content').forEach(el=>el.classList.add('hidden'));
   $('stories').style.display='none';
   $('admin-tab').classList.remove('hidden');
+  const ubox=$('admin-users');ubox.innerHTML='<p class="text-zinc-400 text-sm">Carregando contas...</p>';
+  const u=await db.rpc('admin_list_users');
+  if(u.error){ubox.innerHTML='<p class="text-zinc-400 text-sm">Não consegui carregar as contas.</p>'}
+  else{ubox.innerHTML='';(u.data||[]).forEach(a=>{
+    const d=document.createElement('div');d.className='border border-zinc-800 rounded-2xl p-4 mb-3';
+    d.innerHTML='<div class="font-semibold nm"></div><div class="text-sm text-zinc-300 em"></div><div class="text-sm text-zinc-400">Senha: ********</div><div class="text-xs text-zinc-500 when"></div>';
+    d.querySelector('.nm').textContent=a.name||'Sem nome';
+    d.querySelector('.em').textContent=a.email||'Sem email';
+    d.querySelector('.when').textContent='Conta criada em '+new Date(a.created_at).toLocaleString('pt-BR');
+    ubox.appendChild(d);
+  });if(!(u.data||[]).length)ubox.innerHTML='<p class="text-zinc-400 text-sm">Nenhuma conta.</p>'}
   const {data,error}=await db.from('reports').select('*').order('created_at',{ascending:false});
   const box=$('admin-reports');box.innerHTML='';
   if(error){box.innerHTML='<p class="text-zinc-400 text-sm">Não consegui carregar as denúncias.</p>';return}
