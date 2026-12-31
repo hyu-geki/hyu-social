@@ -602,7 +602,7 @@ function renderProfilePosts(){
   });
 }
 
-function openProfile(userId){
+function openProfile(userId){document.querySelectorAll('video').forEach(v=>v.pause());
   const prof=profilesById[userId];if(!prof)return;
   if(userId===me.id){switchTab(3);return}
   $('user-pic').src=avatarOf(prof);
@@ -649,7 +649,7 @@ function openProfile(userId){
 }
 
 let chatWith=null,chatTimer=null;
-async function openMessages(){
+async function openMessages(){document.querySelectorAll('video').forEach(v=>v.pause());
   clearInterval(chatTimer);
   document.querySelectorAll('.tab-content').forEach(el=>el.classList.add('hidden'));
   $('stories').style.display='none';
@@ -721,7 +721,7 @@ function renderReels(){
     box.appendChild(d);
   });
 }
-async function openActivity(){
+async function openActivity(){document.querySelectorAll('video').forEach(v=>v.pause());
   clearInterval(chatTimer);
   document.querySelectorAll('.tab-content').forEach(el=>el.classList.add('hidden'));
   $('stories').style.display='none';
@@ -825,6 +825,7 @@ async function boostLastPost(){
   alert('Post impulsionado por 24 horas. Ele aparece primeiro no feed.');
 }
 function switchTab(tab){
+  document.querySelectorAll('video').forEach(v=>v.pause());
   clearInterval(chatTimer);
   document.querySelectorAll('.tab-content').forEach(el=>el.classList.add('hidden'));
   $('stories').style.display=tab===0?'block':'none';
