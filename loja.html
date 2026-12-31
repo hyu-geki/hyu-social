@@ -88,4 +88,14 @@ function pay(){$('pix-modal').classList.remove('hidden');pixSecs=1800;clearInter
 function closePix(){$('pix-modal').classList.add('hidden');clearInterval(pixInt)}
 async function copyPix(){if(!pixCode){alert('O Pix da GEKI Store ainda está sendo ligado.');return}await navigator.clipboard.writeText(pixCode);alert('Código Pix copiado.')}
 load();
-</script></body></html>
+</script>
+<div class="fixed inset-0 z-[100] flex items-center justify-center px-6 text-center" style="background:radial-gradient(circle at top,#123a7a,#020617 70%)">
+ <div>
+  <p class="text-5xl mb-4">⚡</p>
+  <h1 class="text-3xl font-bold mb-3">GEKI Store</h1>
+  <p class="text-xl font-semibold text-yellow-300 mb-3">Em manutenção</p>
+  <p class="text-zinc-300">A loja está em manutenção por tempo indeterminado.<br>Voltamos em breve.</p>
+  <a href="index.html" class="inline-block mt-6 bg-zinc-800 px-5 py-3 rounded-xl font-semibold">Voltar para a Hyu Social</a>
+ </div>
+</div>
+</body></html>
